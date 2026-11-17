@@ -1,0 +1,125 @@
+.meiku-charts-settings {
+	max-width: 1080px;
+}
+.meiku-charts-settings__grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+	gap: 20px;
+	margin-top: 24px;
+}
+.meiku-charts-settings .card {
+	box-sizing: border-box;
+	max-width: none;
+	margin: 0;
+	padding: 24px;
+}
+.meiku-charts-settings .card h2 {
+	margin-top: 0;
+}
+.meiku-charts-settings .meiku-charts-settings__ai {
+	margin-top: 24px;
+	scroll-margin-top: 52px;
+}
+.meiku-charts-settings__ai-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+	gap: 32px;
+}
+.meiku-charts-settings__prompts h3 {
+	margin-top: 0;
+}
+.meiku-charts-copy-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 0;
+}
+.meiku-charts-copy-row + .meiku-charts-copy-row {
+	border-top: 1px solid #dcdcde;
+}
+.meiku-charts-copy-text {
+	flex: 1;
+	min-width: 0;
+}
+.meiku-charts-copy-text .meiku-charts-copy-title {
+	margin: 0 0 4px;
+}
+.meiku-charts-copy-text .meiku-charts-copy-value {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.meiku-charts-copy-value.is-address {
+	font-family: Consolas, Monaco, monospace;
+}
+.meiku-charts-copy-row .button {
+	flex-shrink: 0;
+	min-width: 84px;
+	min-height: 44px;
+	touch-action: manipulation;
+}
+.meiku-charts-settings__wordpress {
+	margin-top: 24px;
+	padding-top: 8px;
+	border-top: 1px solid #dcdcde;
+}
+.meiku-charts-settings__wordpress > p {
+	max-width: 75ch;
+}
+.meiku-charts-settings__status {
+	display: grid;
+	gap: 12px;
+	margin: 20px 0;
+}
+.meiku-charts-settings__status > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 20px;
+}
+.meiku-charts-settings__status dt {
+	min-width: 120px;
+	font-weight: 600;
+}
+.meiku-charts-settings__status dd {
+	margin: 0;
+}
+.meiku-charts-copy-status {
+	min-height: 1.5em;
+	margin-bottom: 0;
+}
+.meiku-charts-copy-field {
+	position: fixed;
+	top: 0;
+	left: -9999px;
+}
+.meiku-charts-settings .ol-default li {
+	margin-bottom: 12px;
+}
+.meiku-charts-settings__actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+.meiku-charts-settings .meiku-charts-settings__services {
+	margin-top: 20px;
+}
+.meiku-charts-settings__services summary {
+	cursor: pointer;
+}
+.meiku-charts-settings__services summary h2 {
+	display: inline;
+}
+.meiku-charts-settings__services[open] summary {
+	margin-bottom: 20px;
+}
+@media (max-width: 782px) {
+	.meiku-charts-settings__grid, .meiku-charts-settings__ai-grid {
+		grid-template-columns: 1fr;
+	}
+	.meiku-charts-settings__ai-grid {
+		gap: 20px;
+	}
+	.meiku-charts-settings .card {
+		padding: 20px;
+	}
+}

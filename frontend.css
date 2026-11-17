@@ -1,0 +1,18 @@
+/* Focus is drawn by the controls inside the chart's shadow root. */
+.meiku-charts-embed > live-chart:focus {
+	outline: none;
+}
+
+.meiku-charts-embed,
+.meiku-charts-embed > live-chart {
+	min-width: 0;
+}
+
+@media (scripting: none) {
+	.meiku-charts-graph > live-chart {
+		height: auto !important;
+		min-height: 0 !important;
+		overflow: visible !important;
+		display: block !important;
+	}
+}

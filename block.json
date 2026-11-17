@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "meiku-charts/chart",
+	"version": "1.0.0",
+	"title": "Meiku Chart",
+	"category": "embed",
+	"description": "Paste chart embed code, an AI answer, or chart JSON.",
+	"keywords": [ "chart", "graph", "table", "data", "visualization" ],
+	"textdomain": "meiku-charts",
+	"attributes": {
+		"spec": { "type": "string", "default": "" },
+		"license": { "type": "string", "default": "" },
+		"fallback": { "type": "string", "default": "" }
+	},
+	"supports": { "align": [ "wide", "full" ], "html": false },
+	"editorScript": "meiku-charts-editor",
+	"editorStyle": "file:./editor.css"
+}
