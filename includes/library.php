@@ -27,46 +27,63 @@ function meiku_charts_library_canonical( $value ) {
  *
  * @param array $blocks Parsed blocks.
  * @param array $counts Editor target ordinals, shared across nested blocks.
+ * @param array $parent_path Index path of the containing block.
  * @return Generator
  */
-function meiku_charts_library_items( $blocks, &$counts ) {
-	$shortcode = '/' . get_shortcode_regex( array( 'meiku_chart' ) ) . '/s';
-	foreach ( $blocks as $block ) {
+function meiku_charts_library_items( $blocks, &$counts, $parent_path = array() ) {
+	$shortcode = '/<!--.*?-->(*SKIP)(*F)|' . get_shortcode_regex( array( 'meiku_chart' ) ) . '/s';
+	foreach ( $blocks as $index => $block ) {
 		$name = $block['blockName'];
+		$path = array_merge( $parent_path, array( $index ) );
 		if ( 'meiku-charts/chart' === $name ) {
-			yield array( 'chart-' . ( ++$counts['chart'] ), $block['attrs'] );
+			yield array( 'chart-' . ( ++$counts['chart'] ), $block['attrs'], $path, null );
 			continue;
 		}
 		if ( 'core/block' === $name ) {
-			yield array( 'pattern-' . ( ++$counts['pattern'] ), (int) ( $block['attrs']['ref'] ?? 0 ) );
+			yield array( 'pattern-' . ( ++$counts['pattern'] ), (int) ( $block['attrs']['ref'] ?? 0 ), $path, null );
 			continue;
 		}
 		$child = 0;
-		foreach ( $block['innerContent'] as $chunk ) {
+		foreach ( $block['innerContent'] as $slot => $chunk ) {
 			if ( null === $chunk ) {
-				yield from meiku_charts_library_items( array( $block['innerBlocks'][ $child++ ] ), $counts );
+				yield from meiku_charts_library_items( array( $child => $block['innerBlocks'][ $child ] ), $counts, $path );
+				++$child;
 				continue;
 			}
 			if ( false === strpos( $chunk, '[meiku_chart' ) ) {
 				continue;
 			}
-			$chunk = preg_replace( '/<!--.*?-->/s', '', $chunk );
-			preg_match_all( $shortcode, $chunk, $matches, PREG_SET_ORDER );
+			preg_match_all( $shortcode, $chunk, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
 			foreach ( $matches as $match ) {
 				// Escaped and self-closing shortcodes do not render a chart.
-				if ( '[' === $match[1] && ']' === ( $match[6] ?? '' ) ) {
+				if ( '[' === $match[1][0] && ']' === ( $match[6][0] ?? '' ) ) {
 					continue;
 				}
 				$target = 'shortcode-' . ( ++$counts['shortcode'] );
-				$charts = meiku_charts_parse_paste( $match[5] ?? '', true );
+				$charts = meiku_charts_parse_paste( preg_replace( '/<!--.*?-->/s', '', $match[5][0] ?? '' ), true );
 				if ( ! isset( $charts['error'] ) ) {
-					foreach ( $charts as $chart ) {
-						yield array( $target, $chart );
+					foreach ( $charts as $member => $chart ) {
+						yield array( $target, $chart, $path, array( $slot, $match[0][1], strlen( $match[0][0] ), $member, $charts ) );
 					}
 				}
 			}
 		}
 	}
+}
+
+/**
+ * Walk chart placements within a single post or pattern.
+ *
+ * @param array $blocks Parsed post content.
+ * @return Generator
+ */
+function meiku_charts_library_post_items( $blocks ) {
+	$counts = array(
+		'chart'     => 0,
+		'pattern'   => 0,
+		'shortcode' => 0,
+	);
+	return meiku_charts_library_items( $blocks, $counts );
 }
 
 /**
@@ -137,12 +154,7 @@ function meiku_charts_library_inventory() {
 	$posts    = array();
 	$patterns = array();
 	foreach ( meiku_charts_library_posts() as list( $post, $edit, $usable ) ) {
-		$counts  = array(
-			'chart'     => 0,
-			'pattern'   => 0,
-			'shortcode' => 0,
-		);
-		$items   = iterator_to_array( meiku_charts_library_items( parse_blocks( $post->post_content ), $counts ), false );
+		$items   = iterator_to_array( meiku_charts_library_post_items( parse_blocks( $post->post_content ) ), false );
 		$id      = (int) $post->ID;
 		$pattern = 'wp_block' === $post->post_type;
 		if ( $usable ) {

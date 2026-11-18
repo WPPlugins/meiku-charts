@@ -280,6 +280,16 @@
 			return errorState[ 0 ] && el( wp.components.Notice, { status: 'error', isDismissible: false },
 				message( errorState[ 0 ] ), ' ', errorState[ 0 ].error === 'spreadsheet' && el( 'a', { href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open the chart maker', 'meiku-charts' ) ) );
 		}
+		function aiHelp( messageText, className ) {
+			const url = window.meikuChartsEditor?.aiSettingsUrl;
+			return el( 'p', { className },
+				messageText,
+				url && ' ',
+				url && el( 'a', {
+					href: url, target: '_blank', rel: 'noopener noreferrer',
+				}, __( 'AI setup', 'meiku-charts' ), el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) )
+			);
+		}
 		return el( 'div', wp.blockEditor.useBlockProps( dropProps ),
 			! form && feedback(),
 			props.attributes.spec && el( wp.blockEditor.BlockControls, null,
@@ -290,6 +300,9 @@
 						},
 						label: __( 'Replace', 'meiku-charts' ),
 					}, __( 'Replace', 'meiku-charts' ) ) ) ),
+			props.isSelected && wp.blockEditor.InspectorControls && el( wp.blockEditor.InspectorControls, null,
+				el( wp.components.PanelBody, { title: __( 'AI assistant', 'meiku-charts' ), initialOpen: true },
+					aiHelp( __( 'Paste from your assistant, or connect WordPress so it can edit your posts.', 'meiku-charts' ), 'meiku-charts-inspector__ai' ) ) ),
 			form ? el( wp.components.Placeholder, {
 				className: 'meiku-charts-paste' + ( dragState[ 0 ] ? ' is-dragging' : '' ), icon: brandIcon(),
 				label: __( 'Meiku Chart', 'meiku-charts' ),
@@ -304,10 +317,7 @@
 						textState[ 1 ]( value );
 					}, rows: 5,
 				} ),
-				! props.attributes.spec && el( 'p', { className: 'meiku-charts-paste__ai' },
-					window.meikuChartsEditor && window.meikuChartsEditor.aiSettingsUrl
-						? el( 'a', { href: window.meikuChartsEditor.aiSettingsUrl, target: '_parent' }, __( 'Using ChatGPT or Claude? Connect Meiku Charts there and paste the answer here.', 'meiku-charts' ) )
-						: __( 'Using ChatGPT or Claude? Connect Meiku Charts there and paste the answer here.', 'meiku-charts' ) ),
+				! props.attributes.spec && aiHelp( __( 'Connect Meiku Charts in ChatGPT or Claude, then paste the answer here.', 'meiku-charts' ), 'meiku-charts-paste__ai' ),
 				feedback(),
 				el( 'div', { className: 'meiku-charts-paste__actions' },
 					el( wp.components.Button, { variant: 'primary', onClick: add, disabled: busyState[ 0 ], isBusy: busyState[ 0 ] }, __( 'Add chart', 'meiku-charts' ) ),

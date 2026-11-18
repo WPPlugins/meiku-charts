@@ -14,6 +14,15 @@
 	font-size: 13px;
 	line-height: 1.5;
 }
+.meiku-charts-paste__ai a,
+.meiku-charts-inspector__ai a {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+.meiku-charts-inspector__ai {
+	margin: 0;
+	line-height: 1.5;
+}
 .meiku-charts-paste textarea {
 	box-sizing: border-box;
 	padding: 16px;
