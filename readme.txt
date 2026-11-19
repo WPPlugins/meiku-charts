@@ -1,24 +1,24 @@
-=== Meiku Charts – Animated Charts & Live Tables ===
+=== Meiku Charts – AI Charts, Graphs & Data Tables ===
 Contributors: meikuio
-Tags: charts, graphs, tables, data visualization, block
+Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Ask ChatGPT or Claude for a chart, paste the answer, and publish animated charts or live tables in WordPress.
+Bar, line and pie charts, graphs and live data tables. Ask ChatGPT or Claude for a chart, paste the answer; readers sort and filter it.
 
 == Description ==
 
-Ask ChatGPT or Claude to chart your numbers, then paste the answer into a Meiku Chart block. Preview animated charts and live tables while you write.
+Meiku Charts (MeikuCharts) is a chart maker, graph maker and table plugin in one block. Ask ChatGPT or Claude to chart your numbers, then paste the answer into a Meiku Chart block. Preview animated charts, graphs and live data tables while you write.
 
 Readers hover to see values, sort and search tables, or press "Chart this column".
 
 You can also paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or choose an example. Files stay in your browser.
 
-Watch the 70-second walkthrough:
+Watch the walkthrough:
 
 https://www.youtube.com/watch?v=MXjZvQl3o9Y
 
@@ -26,12 +26,12 @@ https://www.youtube.com/watch?v=MXjZvQl3o9Y
 
 Choose from 26 chart types and a live table:
 
-* Compare with bars, columns, lollipops, dumbbells, or ranges.
-* Follow change with lines, areas, slopes, bumps, or streamgraphs.
-* Show shares with donuts, stacks, waffles, treemaps, or sunbursts.
-* Find patterns with dot plots, ridgelines, box plots, scatter plots, or X-Y charts.
-* Check results with waterfalls, bullets, or big numbers.
-* Use grids with heatmaps, status matrices, or live tables.
+* Compare with bar charts, column charts, lollipops, dumbbells, or range charts.
+* Follow change with line graphs, area charts, slope charts, bump charts, or streamgraphs.
+* Show shares with donut (pie) charts, stacked bars, waffle charts, treemaps, or sunbursts.
+* Find patterns with dot plots, ridgelines, box plots, scatter plots, or X-Y graphs.
+* Check results with waterfall charts, bullet charts, or big numbers.
+* Use grids with heatmaps, status matrices, or live data tables.
 * Follow flows with Sankey diagrams.
 
 See every type with real data: https://meikucharts.com/examples.
@@ -58,13 +58,12 @@ Other AI apps can use https://meikucharts.com/mcp. Settings has setup status and
 
 = Read and update charts with AI =
 
-Ask which charts are in a post or update its revenue chart with new numbers.
-The MCP Adapter lets your assistant list placements, read titles, types, sources
-and data, and replace one chart in place, using your editing permissions.
+Read and update charts in blocks, shortcodes, or pasted HTML.
+The MCP Adapter lists charts, reads their data, and replaces one chart with your editing permissions.
 Updates check the post version. Repeating an update adds no copies.
-Shared synced patterns can be read and edited in the WordPress editor.
+Edit shared synced patterns in WordPress.
 
-Charts, tables, and AI together (88 seconds):
+Charts, tables and AI in 88 seconds:
 
 https://www.youtube.com/watch?v=BoUMw6UJnoU
 
@@ -90,6 +89,10 @@ Free charts carry a small Meiku Charts credit. Pro removes it across your whole 
 3. Paste embed code, an AI answer, or chart JSON, then press Add chart. Or press Try an example.
 
 == Frequently Asked Questions ==
+
+= Is MeikuCharts the same plugin? =
+
+Yes. Meiku Charts is sometimes written as one word, MeikuCharts, after its site meikucharts.com.
 
 = Do I need to install anything for ChatGPT or Claude? =
 
@@ -225,6 +228,9 @@ Privacy policy: https://meikucharts.com/privacy
 16. On a phone, each chart has a card with its preview, locations, and edit actions.
 
 == Changelog ==
+
+= 1.1.1 =
+* Charts pasted as HTML now preview and work with AI. Convert one to a block and Undo.
 
 = 1.1.0 =
 

@@ -31,6 +31,7 @@ function meiku_charts_library_canonical( $value ) {
  * @return Generator
  */
 function meiku_charts_library_items( $blocks, &$counts, $parent_path = array() ) {
+	$counts   += array( 'html' => 0 );
 	$shortcode = '/<!--.*?-->(*SKIP)(*F)|' . get_shortcode_regex( array( 'meiku_chart' ) ) . '/s';
 	foreach ( $blocks as $index => $block ) {
 		$name = $block['blockName'];
@@ -50,11 +51,11 @@ function meiku_charts_library_items( $blocks, &$counts, $parent_path = array() )
 				++$child;
 				continue;
 			}
-			if ( false === strpos( $chunk, '[meiku_chart' ) ) {
-				continue;
-			}
+			$events = array();
+			$ranges = array();
 			preg_match_all( $shortcode, $chunk, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
 			foreach ( $matches as $match ) {
+				$ranges[] = array( $match[0][1], $match[0][1] + strlen( $match[0][0] ) );
 				// Escaped and self-closing shortcodes do not render a chart.
 				if ( '[' === $match[1][0] && ']' === ( $match[6][0] ?? '' ) ) {
 					continue;
@@ -63,9 +64,26 @@ function meiku_charts_library_items( $blocks, &$counts, $parent_path = array() )
 				$charts = meiku_charts_parse_paste( preg_replace( '/<!--.*?-->/s', '', $match[5][0] ?? '' ), true );
 				if ( ! isset( $charts['error'] ) ) {
 					foreach ( $charts as $member => $chart ) {
-						yield array( $target, $chart, $path, array( $slot, $match[0][1], strlen( $match[0][0] ), $member, $charts ) );
+						$events[] = array( $match[0][1], array( $target, $chart, $path, array( $slot, $match[0][1], strlen( $match[0][0] ), $member, $charts ), null ) );
 					}
 				}
+			}
+			foreach ( meiku_charts_html_embeds( $chunk )['charts'] as $chart ) {
+				foreach ( $ranges as list( $start, $end ) ) {
+					if ( $chart['start'] >= $start && $chart['start'] < $end ) {
+						continue 2;
+					}
+				}
+				$events[] = array( $chart['start'], array( 'html-' . ( ++$counts['html'] ), $chart['attributes'], $path, null, array( $slot, $chart['start'], $chart['end'] - $chart['start'], $chart['opening'], $chart['attributes'] ) ) );
+			}
+			usort(
+				$events,
+				static function ( $a, $b ) {
+					return $a[0] <=> $b[0];
+				}
+			);
+			foreach ( $events as $event ) {
+				yield $event[1];
 			}
 		}
 	}
@@ -82,6 +100,7 @@ function meiku_charts_library_post_items( $blocks ) {
 		'chart'     => 0,
 		'pattern'   => 0,
 		'shortcode' => 0,
+		'html'      => 0,
 	);
 	return meiku_charts_library_items( $blocks, $counts );
 }
@@ -109,7 +128,7 @@ function meiku_charts_library_posts() {
 		static function ( $marker ) use ( $wpdb ) {
 			return '%' . $wpdb->esc_like( $marker ) . '%';
 		},
-		array( '<!-- wp:meiku-charts/chart', '[meiku_chart', '<!-- wp:block' )
+		array( '<!-- wp:meiku-charts/chart', '[meiku_chart', '<!-- wp:block', '<live-chart' )
 	);
 	do {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- The prepared LIKE scan is not expressible via WP_Query; interpolated values are generated placeholders.
@@ -118,7 +137,7 @@ function meiku_charts_library_posts() {
 				"SELECT * FROM {$wpdb->posts}
 				WHERE ID > %d AND post_type IN ($placeholders)
 				AND post_status IN ('publish', 'future', 'draft', 'pending', 'private')
-				AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s)
+				AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR LOWER(post_content) LIKE %s)
 				ORDER BY ID ASC LIMIT 100",
 				array_merge( array( $cursor ), $types, $patterns )
 			)

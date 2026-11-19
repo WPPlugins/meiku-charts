@@ -51,6 +51,98 @@
 		return pureEmbed( content ) ? blocks( parser.parse( content ) ) : null;
 	}
 
+	function htmlBlock( name, content ) {
+		const schema = wp.blocks.getBlockType( name ).attributes;
+		return schema.content ? wp.blocks.createBlock( name, { content } ) : wp.blocks.createBlock( name, {}, [], [ content ] );
+	}
+
+	// Isolate surrounding HTML. Chart JSON bypasses core/html's safeHTML,
+	// which removes every script child, including inert application/json.
+	function HtmlFragment( props ) {
+		const doc = new DOMParser().parseFromString( props.html, 'text/html' );
+		doc.querySelectorAll( 'script' ).forEach( ( node ) => node.remove() );
+		doc.querySelectorAll( '*' ).forEach( ( node ) => {
+			Array.from( node.attributes ).forEach( ( attribute ) => {
+				if ( /^on/i.test( attribute.name ) ) {
+					node.removeAttribute( attribute.name );
+				}
+			} );
+		} );
+		return el( wp.components.SandBox, { html: doc.body.innerHTML, title: __( 'HTML preview', 'meiku-charts' ),
+			styles: [ 'body{margin:0;font:16px/1.6 system-ui;color:#1e1e1e}img{max-width:100%;height:auto}a{color:#2271b1}' ] } );
+	}
+
+	// The preview replaces core/html's edit UI, so it must carry the block wrapper
+	// (data-block, selection, toolbar) that core/html would otherwise render.
+	function HtmlBlockWrapper( props ) {
+		return el( 'div', wp.blockEditor.useBlockProps( { className: 'meiku-charts-html' } ), props.children );
+	}
+
+	function withHtmlCharts( BlockEdit ) {
+		return function HtmlCharts( props ) {
+			if ( ! [ 'core/html', 'core/freeform' ].includes( props.name ) ) {
+				return el( BlockEdit, props );
+			}
+			// eslint-disable-next-line @wordpress/no-unused-vars-before-return -- Keep hook order stable when the last embed is removed.
+			const editing = wp.element.useState( null );
+			const block = wp.data.useSelect( ( select ) => select( 'core/block-editor' ).getBlock( props.clientId ), [ props.clientId ] );
+			const content = htmlContent( props.attributes, block );
+			const scanned = wp.element.useMemo( () => parser.scanHtml( content ), [ content ] );
+			if ( ! scanned.charts.length ) {
+				return el( BlockEdit, props );
+			}
+			const children = [];
+			let offset = 0;
+			for ( const [ index, chart ] of scanned.charts.entries() ) {
+				const before = content.slice( offset, chart.start );
+				if ( before.trim() ) {
+					children.push( el( HtmlFragment, { key: 'html-' + index, html: before } ) );
+				}
+				children.push( el( 'div', { key: 'chart-' + index, className: 'meiku-charts-html-preview' },
+					el( Preview, { ...chart.attributes, position: index } ),
+					el( wp.components.Button, { variant: 'tertiary', onClick() {
+						const replacement = [];
+						if ( content.slice( 0, chart.start ).trim() ) {
+							replacement.push( htmlBlock( props.name, content.slice( 0, chart.start ) ) );
+						}
+						const selected = replacement.length;
+						replacement.push( ...blocks( [ chart.attributes ] ) );
+						if ( content.slice( chart.end ).trim() ) {
+							replacement.push( htmlBlock( props.name, content.slice( chart.end ) ) );
+						}
+						wp.data.dispatch( 'core/block-editor' ).replaceBlocks( props.clientId, replacement, selected );
+					},
+					}, __( 'Convert to Meiku Chart', 'meiku-charts' ) ) ) );
+				offset = chart.end;
+			}
+			if ( content.slice( offset ).trim() ) {
+				children.push( el( HtmlFragment, { key: 'html-last', html: content.slice( offset ) } ) );
+			}
+			return el( HtmlBlockWrapper, null,
+				el( wp.components.Button, { variant: 'tertiary', 'aria-expanded': editing[ 0 ] !== null, onClick() {
+					editing[ 1 ]( editing[ 0 ] === null ? content : null );
+				} },
+				editing[ 0 ] !== null ? __( 'Preview', 'meiku-charts' ) : __( 'Edit HTML', 'meiku-charts' ) ),
+				editing[ 0 ] !== null ? el( 'div', null,
+					el( wp.components.TextareaControl, { label: __( 'Edit HTML', 'meiku-charts' ), name: 'meiku-charts-html', autoComplete: 'off', spellCheck: false,
+						value: editing[ 0 ], rows: 12, onChange: editing[ 1 ] } ),
+					el( wp.components.Button, { variant: 'primary', onClick() {
+						wp.data.dispatch( 'core/block-editor' ).replaceBlocks( props.clientId, [ htmlBlock( props.name, editing[ 0 ] ) ] );
+					} }, __( 'Apply', 'meiku-charts' ) ),
+					el( wp.components.Button, { variant: 'tertiary', onClick() {
+						editing[ 1 ]( null );
+					} }, __( 'Cancel', 'meiku-charts' ) ) ) : children );
+		};
+	}
+	wp.hooks.addFilter( 'editor.BlockEdit', 'meiku-charts/html-preview', withHtmlCharts );
+	wp.hooks.addFilter( 'blocks.getBlockAttributes', 'meiku-charts/classic-json', function( attributes, type ) {
+		if ( type.name !== 'core/freeform' || typeof attributes.content !== 'string' ) {
+			return attributes;
+		}
+		const content = parser.classicHtml( attributes.content );
+		return content === attributes.content ? attributes : { ...attributes, content };
+	} );
+
 	function pureEmbed( content ) {
 		const charts = parser.parse( content );
 		let index;
@@ -287,7 +379,7 @@
 				url && ' ',
 				url && el( 'a', {
 					href: url, target: '_blank', rel: 'noopener noreferrer',
-				}, __( 'AI setup', 'meiku-charts' ), el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) )
+				}, __( 'AI setup', 'meiku-charts' ), el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) ),
 			);
 		}
 		return el( 'div', wp.blockEditor.useBlockProps( dropProps ),
@@ -345,7 +437,7 @@
 				el( 'div', { className: 'meiku-charts-paste__links' },
 					el( wp.components.Button, { variant: 'secondary', href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Create a chart', 'meiku-charts' ) + ' ↗' ),
 					el( wp.components.Button, { variant: 'secondary', href: 'https://meikucharts.com/table-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Create a table', 'meiku-charts' ) + ' ↗' ) ),
-				el( 'p', { className: 'meiku-charts-paste__credit' }, __( 'Free charts show a small Meiku Charts credit.', 'meiku-charts' ) )
+				el( 'p', { className: 'meiku-charts-paste__credit' }, __( 'Free charts show a small Meiku Charts credit.', 'meiku-charts' ) ),
 			) ) : el( Preview, { ...props.attributes, position } ) );
 	}
 
@@ -363,6 +455,17 @@
 				if ( --cursor.index === 0 ) {
 					return block.clientId;
 				}
+			} else if ( kind === 'html' && block.name !== blockName && block.name !== 'core/block' ) {
+				// Editor blocks may carry an empty innerContent; a leaf's own HTML is its content.
+				const chunks = block.innerBlocks.length ? ( block.innerContent || [] ) : [ htmlContent( block.attributes, block ) ];
+				const found = chunks.reduce( ( count, chunk ) => count + ( typeof chunk === 'string' ? parser.scanHtml( chunk ).charts.length : 0 ), 0 );
+				if ( cursor.index <= found ) {
+					// Remember which chart inside this block was asked for.
+					cursor.inner = cursor.index;
+					cursor.index = 0;
+					return block.clientId;
+				}
+				cursor.index -= found;
 			} else if ( kind === 'shortcode' && block.name !== blockName && block.name !== 'core/block' ) {
 				const raw = block.originalContent || block.attributes.text || '';
 				let offset = 0;
@@ -384,15 +487,23 @@
 	if ( window.meikuChartsEditor.focus ) {
 		const [ kind, index ] = window.meikuChartsEditor.focus.split( '-' );
 		let attempts = 0;
+		let selected = '';
 		const focusChart = function() {
 			const store = wp.data.select( 'core/block-editor' );
-			const id = store && findChartTarget( store.getBlocks(), kind, { index: Number( index ) } );
+			const cursor = { index: Number( index ) };
+			const id = store && findChartTarget( store.getBlocks(), kind, cursor );
 			const canvas = document.querySelector( 'iframe[name="editor-canvas"]' )?.contentDocument || document;
 			const target = id && canvas.querySelector( '[data-block="' + id + '"]' );
-			if ( target ) {
+			if ( id && selected !== id ) {
+				// Long posts mount off-screen blocks lazily; selecting asks the editor to render this one.
 				wp.data.dispatch( 'core/block-editor' ).selectBlock( id );
-				target.scrollIntoView( { block: 'center' } );
-			} else if ( ++attempts < 80 ) {
+				selected = id;
+			}
+			const chart = target && cursor.inner && target.querySelectorAll( '.meiku-charts-html-preview' )[ cursor.inner - 1 ];
+			if ( chart || ( target && ! cursor.inner ) ) {
+				( chart || target ).scrollIntoView( { block: 'center' } );
+			} else if ( ++attempts < 400 ) {
+				// Long posts with many live previews can take well over ten seconds to mount.
 				window.setTimeout( focusChart, 125 );
 			}
 		};

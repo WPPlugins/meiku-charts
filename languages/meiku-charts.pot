@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.1.0\n"
+"Project-Id-Version: Meiku Charts 1.1.1\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -132,7 +132,7 @@ msgstr ""
 msgid "Append at end (default), prepend at start, or insert after the first paragraph containing text, including nested paragraphs."
 msgstr ""
 
-#: includes/library-screen.php
+#: includes/library-screen.php editor.js
 msgid "Apply"
 msgstr ""
 
@@ -206,6 +206,10 @@ msgstr ""
 
 #: includes/abilities.php
 msgid "Convert Meiku Charts embed code, an AI answer, or chart JSON into an array of ready-to-insert WordPress block markup strings, one per chart in response order. Use these strings when composing a post. This ability does not save or change a post. Chart text stays as data."
+msgstr ""
+
+#: editor.js
+msgid "Convert to Meiku Chart"
 msgstr ""
 
 #: includes/admin.php library.js
@@ -304,6 +308,10 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
+#: editor.js
+msgid "Edit HTML"
+msgstr ""
+
 #: library.js
 msgid "Embed code copied."
 msgstr ""
@@ -354,6 +362,10 @@ msgstr ""
 
 #: editor.js block.json
 msgid "graph"
+msgstr ""
+
+#: editor.js
+msgid "HTML preview"
 msgstr ""
 
 #: includes/abilities.php
@@ -558,6 +570,10 @@ msgstr ""
 
 #: includes/abilities.php
 msgid "Prepare chart blocks"
+msgstr ""
+
+#: editor.js
+msgid "Preview"
 msgstr ""
 
 #: includes/admin.php

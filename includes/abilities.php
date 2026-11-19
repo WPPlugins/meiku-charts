@@ -315,7 +315,7 @@ function meiku_charts_ability_location_schema() {
 		'position' => array( 'type' => 'string' ),
 		'source'   => array(
 			'type' => 'string',
-			'enum' => array( 'block', 'shortcode' ),
+			'enum' => array( 'block', 'shortcode', 'html' ),
 		),
 		'shared'   => array( 'type' => 'boolean' ),
 		'revision' => array(
@@ -556,7 +556,8 @@ function meiku_charts_ability_is_chart_post( $post ) {
  * @return Generator
  */
 function meiku_charts_ability_occurrences( $blocks, $ancestors, $prefix = array() ) {
-	foreach ( meiku_charts_library_post_items( $blocks ) as list( $target, $attrs, $path, $shortcode ) ) {
+	foreach ( meiku_charts_library_post_items( $blocks ) as $item ) {
+		list( $target, $attrs, $path, $shortcode ) = $item;
 		if ( is_int( $attrs ) ) {
 			if ( ! $attrs || isset( $ancestors[ $attrs ] ) || count( $prefix ) >= 8 ) {
 				continue;
@@ -576,6 +577,7 @@ function meiku_charts_ability_occurrences( $blocks, $ancestors, $prefix = array(
 			'spec'      => json_decode( $spec ),
 			'path'      => $path,
 			'shortcode' => $shortcode,
+			'html'      => $item[4] ?? null,
 			'shared'    => (bool) $prefix,
 			'focus'     => $prefix[0] ?? $target,
 		);
@@ -637,7 +639,7 @@ function meiku_charts_ability_location( $post, $target, $occurrence, $revision )
 		'edit_url' => $link ? add_query_arg( 'meiku-chart-focus', $occurrence['focus'], $link ) : '',
 		'target'   => $target,
 		'position' => ( $occurrence['shared'] ? $occurrence['focus'] . '/' : '' ) . implode( '.', $path ),
-		'source'   => $occurrence['shortcode'] ? 'shortcode' : 'block',
+		'source'   => $occurrence['html'] ? 'html' : ( $occurrence['shortcode'] ? 'shortcode' : 'block' ),
 		'shared'   => $occurrence['shared'] || 'wp_block' === $post->post_type,
 		'revision' => $revision,
 	);
@@ -907,7 +909,17 @@ function meiku_charts_ability_replace_chart( $input ) {
 	if ( ! current_user_can( 'unfiltered_html' ) ) {
 		$attributes['fallback'] = wp_kses_post( $attributes['fallback'] );
 	}
-	if ( $occurrence['shortcode'] ) {
+	if ( $occurrence['html'] ) {
+		list( $slot, $offset, $length, $opening, $original ) = $occurrence['html'];
+		$markup = meiku_charts_ability_html_markup( $attributes, $opening );
+		if ( null === $markup ) {
+			return meiku_charts_ability_paste_error( array( 'error' => 'too-large' ) );
+		}
+		$changed = meiku_charts_ability_html_markup( $original, $opening ) !== $markup;
+		if ( $changed ) {
+			$block['innerContent'][ $slot ] = substr_replace( $block['innerContent'][ $slot ], $markup, $offset, $length );
+		}
+	} elseif ( $occurrence['shortcode'] ) {
 		list( $slot, $offset, $length, $member, $charts ) = $occurrence['shortcode'];
 		// KSES may normalize HTML entities in stored markup. Compare the
 		// decoded chart through the same encoder on both sides.
@@ -942,15 +954,34 @@ function meiku_charts_ability_replace_chart( $input ) {
 	if ( null === $content ) {
 		return new WP_Error( 'meiku_charts_unmapped_chart', __( 'WordPress could not locate this chart safely in the original post. Nothing was changed.', 'meiku-charts' ) );
 	}
-	$saved = wp_update_post(
-		wp_slash(
-			array(
-				'ID'           => $post->ID,
-				'post_content' => $content,
-			)
-		),
-		true
-	);
+	// Only this validated data-only replacement may retain the existing HTML.
+	// Core KSES would otherwise strip every sibling embed for an Author.
+	// The revision WordPress writes for this save goes through the same KSES,
+	// so it is kept only when it is that exact content for this post.
+	$preserve = static function ( $data, $postarr, $unsanitized, $update ) use ( $post, $content ) {
+		$own      = $update && (int) ( $postarr['ID'] ?? 0 ) === (int) $post->ID;
+		$revision = ! $update && 'revision' === ( $postarr['post_type'] ?? '' ) && (int) ( $postarr['post_parent'] ?? 0 ) === (int) $post->ID;
+		if ( ( $own || $revision ) && wp_unslash( $unsanitized['post_content'] ?? '' ) === $content ) {
+			$data['post_content'] = wp_slash( $content );
+		}
+		return $data;
+	};
+	if ( $occurrence['html'] ) {
+		add_filter( 'wp_insert_post_data', $preserve, PHP_INT_MAX, 4 );
+	}
+	try {
+		$saved = wp_update_post(
+			wp_slash(
+				array(
+					'ID'           => $post->ID,
+					'post_content' => $content,
+				)
+			),
+			true
+		);
+	} finally {
+		remove_filter( 'wp_insert_post_data', $preserve, PHP_INT_MAX );
+	}
 	if ( is_wp_error( $saved ) ) {
 		return $saved;
 	}
@@ -959,6 +990,46 @@ function meiku_charts_ability_replace_chart( $input ) {
 		'changed'  => true,
 		'location' => $location,
 	);
+}
+
+/**
+ * Serialize one validated data-only HTML chart, retaining its existing host.
+ * Escape shortcode brackets inside JSON strings without changing JSON arrays.
+ *
+ * @param array  $attributes Validated chart attributes.
+ * @param string $opening Original host opening tag.
+ * @return string|null Safe markup, or null if escaping exceeds the size limit.
+ */
+function meiku_charts_ability_html_markup( $attributes, $opening ) {
+	$spec    = '';
+	$quoted  = false;
+	$escaped = false;
+	$input   = $attributes['spec'];
+	// A byte walk has no PCRE backtracking limit on large JSON strings.
+	for ( $index = 0, $length = strlen( $input ); $index < $length; ++$index ) {
+		$char  = $input[ $index ];
+		$spec .= $quoted && '[' === $char ? '\\u005b' : ( $quoted && ']' === $char ? '\\u005d' : $char );
+		if ( $escaped ) {
+			$escaped = false;
+		} elseif ( $quoted && '\\' === $char ) {
+			$escaped = true;
+		} elseif ( '"' === $char ) {
+			$quoted = ! $quoted;
+		}
+		if ( strlen( $spec ) > 512 * 1024 ) {
+			return null;
+		}
+	}
+	$host = new WP_HTML_Tag_Processor( $opening );
+	$host->next_tag();
+	$host->remove_attribute( 'spec' );
+	$host->remove_attribute( 'license' );
+	if ( preg_match( '/^mk_[a-z2-7]{24}$/D', $attributes['license'] ) ) {
+		$host->set_attribute( 'license', $attributes['license'] );
+	}
+	$fallback = strlen( $attributes['fallback'] ) <= 512 * 1024 ? wp_kses_post( $attributes['fallback'] ) : '';
+	$fallback = str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $fallback );
+	return $host->get_updated_html() . '<script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
 }
 
 if ( function_exists( 'wp_register_ability' ) && function_exists( 'wp_register_ability_category' ) ) {

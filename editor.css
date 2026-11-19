@@ -63,6 +63,10 @@
 .meiku-charts-preview { display: grid; aspect-ratio: 2 / 1; min-height: 300px; max-height: 640px; overflow: hidden; width: 100%; min-width: 0; }
 .meiku-charts-preview.is-table { display: block; aspect-ratio: auto; min-height: 0; max-height: none; overflow: visible; }
 .wp-block-meiku-charts-chart live-chart { width: 100%; min-width: 0; }
+.meiku-charts-html { min-width: 0; }
+.meiku-charts-html-preview { margin-block: 16px; }
+.meiku-charts-html > .components-button,
+.meiku-charts-html-preview > .components-button { min-height: 44px; }
 .wp-block-meiku-charts-chart.is-selected .meiku-charts-preview {
 	outline: 1px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 3px;
