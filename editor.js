@@ -33,6 +33,92 @@
 		return el( BrandMark );
 	};
 	const serviceUrl = window.meikuChartsEditor.scriptUrl;
+	const makerPaths = new Map( [
+		[ 'column', '/column-chart-maker' ], [ 'bar', '/bar-graph-maker' ], [ 'donut', '/pie-chart-maker' ],
+		[ 'line', '/line-graph-maker' ], [ 'streamgraph', '/streamgraph-maker' ], [ 'dotplot', '/dot-plot-maker' ],
+		[ 'sankey', '/sankey-maker' ], [ 'xy', '/scatter-plot-maker' ], [ 'boxplot', '/box-plot-maker' ],
+		[ 'ridgeline', '/ridgeline-maker' ], [ 'bump', '/bump-chart-maker' ], [ 'treemap', '/treemap-maker' ],
+		[ 'sunburst', '/sunburst-maker' ],
+	] );
+	// Keep this build-free encoder in sync with @live-charts/share-state.
+	const maxMakerStateBytes = Math.floor( ( 24000 - '#s='.length ) * 3 / 4 );
+
+	function emptyTableCell( cell ) {
+		if ( cell === null || cell === undefined ) {
+			return true;
+		}
+		if ( typeof cell === 'string' ) {
+			return ! cell.trim();
+		}
+		return typeof cell === 'object' && ( cell.kind === 'empty' ||
+			( typeof cell.text === 'string' && ! cell.text.trim() && ! cell.note ) );
+	}
+
+	function makerLink( storedSpec ) {
+		let spec;
+		try {
+			spec = JSON.parse( storedSpec );
+		} catch {
+			return { reason: 'unsupported' };
+		}
+		if ( typeof spec?.type !== 'string' || ! spec.data || typeof spec.data !== 'object' ||
+			[ 'story', 'matrix' ].includes( spec.type ) ) {
+			return { reason: 'unsupported' };
+		}
+		const isTable = spec.type === 'table';
+		if ( isTable ) {
+			const rows = spec.data.rows;
+			if ( ! Array.isArray( rows ) || rows.every( ( row ) => Array.isArray( row ) && row.every( emptyTableCell ) ) ) {
+				return { reason: 'unsupported' };
+			}
+			if ( rows.length > 200 ) {
+				return { reason: 'table_rows' };
+			}
+		} else if ( [ 'dotplot', 'number' ].includes( spec.type ) && Array.isArray( spec.data.series ) &&
+			spec.data.series.some( ( series ) => Array.isArray( series?.values ) && series.values.includes( null ) ) ) {
+			return { reason: 'unsupported' };
+		}
+		const state = JSON.stringify( {
+			v: 1, d: JSON.stringify( spec ), th: typeof spec.theme === 'string' ? spec.theme : 'editorial',
+			va: typeof spec.variant === 'string' ? spec.variant : '',
+			x: isTable ? { tableSpecVersion: 1 } : { chartSpecVersion: 1 },
+		} );
+		if ( state.length > maxMakerStateBytes ) {
+			return { reason: 'too_long', isTable };
+		}
+		const bytes = new TextEncoder().encode( state );
+		if ( bytes.length > maxMakerStateBytes ) {
+			return { reason: 'too_long', isTable };
+		}
+		let binary = '';
+		for ( const byte of bytes ) {
+			binary += String.fromCharCode( byte );
+		}
+		const encoded = btoa( binary ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
+		const path = isTable ? '/table-maker' : ( makerPaths.get( spec.type ) ?? '/chart-maker' );
+		return { href: 'https://meikucharts.com' + path + '#s=' + encoded, isTable };
+	}
+
+	function editInMaker( storedSpec ) {
+		const { href, reason, isTable } = makerLink( storedSpec );
+		if ( href ) {
+			return el( 'p', { className: 'meiku-charts-inspector__maker' },
+				el( wp.components.Button, { href, variant: 'secondary', target: '_blank', rel: 'noopener noreferrer' },
+					isTable ? __( 'Edit in Table maker', 'meiku-charts' ) : __( 'Edit in Chart maker', 'meiku-charts' ),
+					el( 'span', { 'aria-hidden': true }, '\u00a0↗' ),
+					el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ),
+				),
+			);
+		}
+		let messageText = __( 'This chart or table can’t open in the maker.', 'meiku-charts' );
+		if ( reason === 'too_long' ) {
+			messageText = isTable ? __( 'This table is too large to open from a link.', 'meiku-charts' )
+				: __( 'This chart is too large to open from a link.', 'meiku-charts' );
+		} else if ( reason === 'table_rows' ) {
+			messageText = __( 'The Table maker can open tables with up to 200 rows.', 'meiku-charts' );
+		}
+		return el( 'p', { className: 'meiku-charts-inspector__maker' }, messageText );
+	}
 
 	function blocks( charts ) {
 		return charts.map( function( chart ) {
@@ -382,6 +468,13 @@
 				}, __( 'AI setup', 'meiku-charts' ), el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) ),
 			);
 		}
+		function editWithAI() {
+			const text = __( 'Edit with AI: connect Claude or ChatGPT', 'meiku-charts' );
+			const href = window.meikuChartsEditor.aiSettingsUrl;
+			return el( 'p', { className: 'meiku-charts-inspector__ai' },
+				href ? el( 'a', { href, target: '_blank', rel: 'noopener noreferrer' }, text,
+					el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) ) : text );
+		}
 		return el( 'div', wp.blockEditor.useBlockProps( dropProps ),
 			! form && feedback(),
 			props.attributes.spec && el( wp.blockEditor.BlockControls, null,
@@ -393,8 +486,11 @@
 						label: __( 'Replace', 'meiku-charts' ),
 					}, __( 'Replace', 'meiku-charts' ) ) ) ),
 			props.isSelected && wp.blockEditor.InspectorControls && el( wp.blockEditor.InspectorControls, null,
-				el( wp.components.PanelBody, { title: __( 'AI assistant', 'meiku-charts' ), initialOpen: true },
-					aiHelp( __( 'Paste from your assistant, or connect WordPress so it can edit your posts.', 'meiku-charts' ), 'meiku-charts-inspector__ai' ) ) ),
+				props.attributes.spec
+					? el( wp.components.PanelBody, { title: __( 'Edit', 'meiku-charts' ), initialOpen: true },
+						editInMaker( props.attributes.spec ), editWithAI() )
+					: el( wp.components.PanelBody, { title: __( 'AI assistant', 'meiku-charts' ), initialOpen: true },
+						aiHelp( __( 'Paste from your assistant, or connect WordPress so it can edit your posts.', 'meiku-charts' ), 'meiku-charts-inspector__ai' ) ) ),
 			form ? el( wp.components.Placeholder, {
 				className: 'meiku-charts-paste' + ( dragState[ 0 ] ? ' is-dragging' : '' ), icon: brandIcon(),
 				label: __( 'Meiku Chart', 'meiku-charts' ),

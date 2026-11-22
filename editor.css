@@ -23,6 +23,9 @@
 	margin: 0;
 	line-height: 1.5;
 }
+.meiku-charts-inspector__maker {
+	margin: 0 0 8px;
+}
 .meiku-charts-paste textarea {
 	box-sizing: border-box;
 	padding: 16px;

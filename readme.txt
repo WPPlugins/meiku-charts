@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,7 @@ Meiku Charts (MeikuCharts) is a chart maker, graph maker and table plugin in one
 Readers hover to see values, sort and search tables, or press "Chart this column".
 
 You can also paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or choose an example. Files stay in your browser.
+Open a chart or table in its Meiku Charts maker from the block sidebar, then paste the updated embed back into WordPress.
 
 Watch the walkthrough:
 
@@ -228,6 +229,9 @@ Privacy policy: https://meikucharts.com/privacy
 16. On a phone, each chart has a card with its preview, locations, and edit actions.
 
 == Changelog ==
+
+= 1.1.2 =
+* Open a chart or table in its Meiku Charts maker from the block sidebar, or connect Claude or ChatGPT to edit it.
 
 = 1.1.1 =
 * Charts pasted as HTML now preview and work with AI. Convert one to a block and Undo.
