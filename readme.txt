@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -229,8 +229,16 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 14. Connections brings together AI setup, Google Sheets guidance and a sample credit preview.
 15. Find charts and tables on the left, then preview the one you choose and open its post or Maker.
 16. On a phone, open a chart or table for a full preview and return to the same list.
+17. Check column types and preview your spreadsheet as a live table before inserting it.
 
 == Changelog ==
+
+= 1.3.0 =
+* Paste spreadsheet cells or drop a CSV file into the block. Check column types and fix rows before inserting a live table.
+* Update data in a table or a column-based chart while keeping its styling and site key.
+* Copy an existing chart or table from the library, or insert its shared WordPress pattern.
+* Preview vertical column lines in the table block sidebar when the Meiku Charts renderer supports them.
+* Find charts faster in All charts: newest first, search as you type, and a quicker library on large sites.
 
 = 1.2.0 =
 * Browse charts and tables beside a live preview in the redesigned library.

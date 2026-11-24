@@ -201,6 +201,7 @@
 			'file-size': __( 'This file is larger than 4 MB. Export a smaller file and try again.', 'meiku-charts' ),
 			'file-read': __( 'This file could not be read. Try again, or paste its contents.', 'meiku-charts' ),
 			spreadsheet: __( 'Turn a spreadsheet into a chart in the maker.', 'meiku-charts' ),
+			'outdated-update': __( 'This block changed while you were editing. Open Update data again.', 'meiku-charts' ),
 		};
 		if ( files[ error.error ] ) {
 			return files[ error.error ];
@@ -241,6 +242,47 @@
 		return el( 'svg', { viewBox: '0 0 120 52', width: 120, height: 52, 'aria-hidden': true }, shape );
 	}
 
+	const linesByCanvas = new WeakMap();
+
+	function supportsColumnLines( doc ) {
+		if ( ! linesByCanvas.has( doc ) ) {
+			linesByCanvas.set( doc, new Promise( ( resolve ) => {
+				const offscreen = doc.createElement( 'div' );
+				offscreen.className = 'meiku-data-probe';
+				offscreen.inert = true;
+				offscreen.setAttribute( 'aria-hidden', 'true' );
+				const probe = doc.createElement( 'live-chart' );
+				const script = doc.createElement( 'script' );
+				script.type = 'application/json';
+				script.textContent = '{"type":"table","data":{"columns":["A","B"],"rows":[["a","b"]]},"options":{"table":{"lines":"grid"}}}';
+				probe.appendChild( script );
+				offscreen.appendChild( probe );
+				const view = doc.defaultView;
+				const observer = new view.MutationObserver( () => {
+					const state = probe.getAttribute( 'state' ) || probe.getAttribute( 'data-live-charts-state' );
+					if ( state === 'idle' || state === 'error' ) {
+						finish( state === 'idle' && view.getComputedStyle( probe ).getPropertyValue( '--meiku-column-lines' ).trim() === '1' );
+					}
+				} );
+				const timer = view.setTimeout( () => finish( false ), 8000 );
+				function finish( supported ) {
+					observer.disconnect();
+					view.clearTimeout( timer );
+					offscreen.remove();
+					resolve( supported );
+				}
+				observer.observe( probe, { attributes: true, attributeFilter: [ 'state', 'data-live-charts-state' ] } );
+				doc.body.appendChild( offscreen );
+			} ) );
+		}
+		return linesByCanvas.get( doc );
+	}
+
+	function withColumnLines( spec, lines ) {
+		const options = spec.options || {};
+		return JSON.stringify( { ...spec, options: { ...options, table: { ...spec.table, ...options.table, lines } } } );
+	}
+
 	function Preview( props ) {
 		const ref = wp.element.useRef();
 		const ready = wp.element.useRef();
@@ -253,6 +295,9 @@
 			const doc = container.ownerDocument;
 			const chart = doc.createElement( 'live-chart' );
 			const type = JSON.parse( spec ).type;
+			if ( props.highlightLines ) {
+				chart.setAttribute( 'data-meiku-column-lines-preview', '' );
+			}
 			chart.style.cssText = 'display:flex;width:100%;height:' + ( type === 'table' || type === 'story' ? 'auto' : '100%' ) + ';min-height:0';
 			if ( /^mk_[a-z2-7]{24}$/.test( props.license ) ) {
 				chart.setAttribute( 'license', props.license );
@@ -264,6 +309,7 @@
 			container.replaceChildren( chart );
 			function releaseHeight() {
 				const state = chart.getAttribute( 'state' ) || chart.getAttribute( 'data-live-charts-state' );
+				props.onStatus?.( state );
 				if ( state === 'idle' ) {
 					const kind = chart.getAttribute( 'data-live-charts-type' ) || type;
 					const content = kind === 'table' || kind === 'story';
@@ -282,7 +328,7 @@
 				observer.disconnect();
 				container.replaceChildren();
 			};
-		}, [ props.spec, props.license, props.position ] );
+		}, [ props.spec, props.license, props.position, props.onStatus, props.highlightLines ] );
 		const valid = parser.validate( props.spec );
 		if ( typeof valid !== 'string' ) {
 			return el( wp.components.Notice, { status: 'error', isDismissible: false }, message( valid ) );
@@ -294,7 +340,7 @@
 		return el( 'div', {
 			ref, className: 'meiku-charts-preview' + ( table ? ' is-table' : '' ),
 			style: table && ! settled ? { minHeight: ( ( ( spec.data?.rows?.length || 4 ) * 44 ) + 150 ) + 'px' } : undefined,
-			'aria-label': __( 'Chart preview', 'meiku-charts' ),
+			role: 'group', 'aria-label': __( 'Chart preview', 'meiku-charts' ),
 		} );
 	}
 
@@ -306,6 +352,13 @@
 		const dragState = wp.element.useState( false );
 		const busyState = wp.element.useState( false );
 		const [ pending, setPending ] = wp.element.useState( null );
+		const [ mode, setMode ] = wp.element.useState( window.meikuChartsEditor.paste ? 'code' : '' );
+		const [ spreadsheet, setSpreadsheet ] = wp.element.useState( null );
+		const [ updateBase, setUpdateBase ] = wp.element.useState( null );
+		const [ hasLines, setHasLines ] = wp.element.useState( false );
+		const [ linePointer, setLinePointer ] = wp.element.useState( false );
+		const [ lineFocus, setLineFocus ] = wp.element.useState( false );
+		const [ lineHelp, setLineHelp ] = wp.element.useState( false );
 		const wrapper = wp.element.useRef();
 		const actions = wp.element.useRef();
 		const focusNext = wp.element.useRef();
@@ -314,13 +367,40 @@
 			return select( 'core/block-editor' ).getBlockIndex( props.clientId );
 		}, [ props.clientId ] );
 		const form = ! props.attributes.spec || editState[ 0 ];
+		const panels = window.meikuChartsDataEditor;
+		const data = window.meikuChartsData;
+		const spec = wp.element.useMemo( () => {
+			const valid = props.attributes.spec && parser.validate( props.attributes.spec );
+			return typeof valid === 'string' && valid ? JSON.parse( valid ) : null;
+		}, [ props.attributes.spec ] );
+		const shape = data?.describe( spec );
+		const dataPanel = mode === 'data' || mode === 'update';
+		const tableSelected = props.isSelected && spec?.type === 'table' && ! form && ! dataPanel;
+		const highlightLines = tableSelected && hasLines && ( linePointer || lineFocus || lineHelp );
+		wp.element.useEffect( () => {
+			if ( ! tableSelected || ! wrapper.current ) {
+				setLinePointer( false );
+				setLineFocus( false );
+				setLineHelp( false );
+				return undefined;
+			}
+			let active = true;
+			supportsColumnLines( wrapper.current.ownerDocument ).then( ( value ) => {
+				if ( active ) {
+					setHasLines( value );
+				}
+			} );
+			return () => {
+				active = false;
+			};
+		}, [ tableSelected ] );
 		wp.element.useEffect( function() {
 			const selector = focusNext.current;
 			if ( selector && wrapper.current ) {
 				wrapper.current.querySelector( selector )?.focus();
 				focusNext.current = null;
 			}
-		}, [ form, pending ] );
+		}, [ form, pending, mode ] );
 		wp.element.useEffect( function() {
 			const panel = actions.current;
 			if ( ! panel ) {
@@ -340,7 +420,7 @@
 			}
 			panel.addEventListener( 'keydown', focusMaker );
 			return () => panel.removeEventListener( 'keydown', focusMaker );
-		}, [ form, props.isSelected ] );
+		}, [ form, props.isSelected, mode ] );
 
 		function closeForm() {
 			readId.current++;
@@ -349,20 +429,44 @@
 			errorState[ 1 ]( null );
 			examplesState[ 1 ]( false );
 			setPending( null );
-			focusNext.current = props.attributes.spec ? '[data-meiku-replace]' : null;
+			const editTrigger = mode === 'update' ? '[data-meiku-update]' : '[data-meiku-replace]';
+			const chooseTrigger = mode ? '[data-meiku-mode="' + mode + '"]' : null;
+			focusNext.current = props.attributes.spec ? editTrigger : chooseTrigger;
+			setMode( '' );
+			setSpreadsheet( null );
+			setUpdateBase( null );
 			editState[ 1 ]( false );
 		}
-		function saveCharts( charts ) {
+		function saveCharts( charts, notice ) {
 			closeForm();
 			if ( charts.length > 1 ) {
 				props.onReplace( blocks( charts ) );
 			} else {
-				props.setAttributes( charts[ 0 ] );
+				if ( ! props.attributes.spec ) {
+					focusNext.current = '[data-meiku-replace]';
+				}
+				const attributes = props.attributes.dataFallback ? { dataFallback: false, ...charts[ 0 ] } : charts[ 0 ];
+				const changed = Object.keys( attributes ).some( ( key ) => props.attributes[ key ] !== attributes[ key ] );
+				props.setAttributes( attributes );
+				if ( notice && changed ) {
+					const blockStore = wp.data.select( 'core/block-editor' );
+					const editorStore = wp.data.select( 'core/editor' );
+					const snapshot = blockStore.getBlocks();
+					const edits = JSON.stringify( editorStore.getPostEdits?.() );
+					wp.data.dispatch( 'core/notices' ).createSuccessNotice( notice, { type: 'snackbar',
+						icon: el( 'span', { className: 'meiku-data-success', 'aria-hidden': true }, '✓' ),
+						actions: [ { label: __( 'Undo', 'meiku-charts' ), onClick() {
+							if ( blockStore.getBlocks() === snapshot && JSON.stringify( editorStore.getPostEdits?.() ) === edits ) {
+								wp.data.dispatch( 'core/editor' ).undo();
+							}
+						} } ],
+					} );
+				}
 			}
 		}
-		function stageCharts( charts ) {
+		function stageCharts( charts, confirm ) {
 			errorState[ 1 ]( null );
-			if ( props.attributes.spec ) {
+			if ( props.attributes.spec || confirm ) {
 				focusNext.current = '[data-meiku-apply]';
 				setPending( charts );
 				editState[ 1 ]( true );
@@ -398,6 +502,15 @@
 			const files = Array.from( event.dataTransfer.files || [] );
 			const file = files[ 0 ];
 			const id = ++readId.current;
+			if ( files.length === 1 && /\.(csv|tsv)$/i.test( file.name ) && panels && ( ! props.attributes.spec || shape ) ) {
+				if ( props.attributes.spec ) {
+					setUpdateBase( { ...props.attributes } );
+				}
+				setPending( null );
+				setSpreadsheet( file );
+				setMode( props.attributes.spec ? 'update' : 'data' );
+				return;
+			}
 			if ( pending ) {
 				focusNext.current = 'textarea';
 				setPending( null );
@@ -440,6 +553,31 @@
 		const dropProps = {
 			ref: wrapper, onDrop: drop, 'aria-busy': busyState[ 0 ],
 			className: dragState[ 0 ] ? 'is-file-drag' : undefined,
+			onPasteCapture( event ) {
+				if ( props.attributes.spec || ! props.isSelected || mode || pending || ! panels ||
+					event.target.closest( 'textarea, input, [contenteditable="true"]' ) ) {
+					return;
+				}
+				const input = event.clipboardData?.getData( 'text/plain' );
+				if ( ! input?.trim() ) {
+					return;
+				}
+				const charts = parser.parse( input );
+				const rows = ! Array.isArray( charts ) && data.spreadsheet( input );
+				if ( ! rows && ! Array.isArray( charts ) ) {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+				if ( rows ) {
+					setSpreadsheet( input );
+					setPath( 'data' );
+				} else {
+					textState[ 1 ]( input );
+					setMode( 'code' );
+					stageCharts( charts, true );
+				}
+			},
 			onDragOver( event ) {
 				if ( fileDrag( event ) ) {
 					event.preventDefault();
@@ -474,9 +612,26 @@
 				href ? el( 'a', { href, target: '_blank', rel: 'noopener noreferrer' }, text,
 					el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ) ) : text );
 		}
+		function setPath( value ) {
+			readId.current++;
+			busyState[ 1 ]( false );
+			errorState[ 1 ]( null );
+			setMode( value );
+			if ( value === 'code' ) {
+				focusNext.current = 'textarea';
+			}
+		}
+		const paths = [
+			[ 'data', __( 'Paste from a spreadsheet', 'meiku-charts' ), __( 'Excel, Google Sheets or CSV', 'meiku-charts' ), 'table.svg' ],
+			[ 'code', __( 'Paste code', 'meiku-charts' ), __( 'Embed or an AI answer', 'meiku-charts' ), 'chart.svg' ],
+			[ 'existing', __( 'Pick from your library', 'meiku-charts' ), __( 'Charts and tables in your posts', 'meiku-charts' ), 'nav-library.svg' ],
+		];
+		const savedLines = spec?.options?.table?.lines ?? spec?.table?.lines;
+		const linesLabel = __( 'Column lines', 'meiku-charts' );
+		const displayed = highlightLines ? withColumnLines( spec, 'grid' ) : props.attributes.spec;
 		return el( 'div', wp.blockEditor.useBlockProps( dropProps ),
-			! form && feedback(),
-			! form && props.isSelected && el( 'div', { className: 'meiku-charts-block-actions', ref: actions },
+			! form && ! dataPanel && feedback(),
+			! form && ! dataPanel && props.isSelected && el( 'div', { className: 'meiku-charts-block-actions', ref: actions },
 				el( wp.components.Button, {
 					variant: 'secondary',
 					'data-meiku-replace': true,
@@ -485,22 +640,41 @@
 						editState[ 1 ]( true );
 					},
 				}, __( 'Replace', 'meiku-charts' ) ),
-				editInMaker( props.attributes.spec ) ),
+				editInMaker( props.attributes.spec ),
+				shape && el( wp.components.Button, { variant: 'secondary', 'data-meiku-update': true, onClick() {
+					setUpdateBase( { ...props.attributes } );
+					setPath( 'update' );
+				} }, __( 'Update data', 'meiku-charts' ) ) ),
 			props.isSelected && wp.blockEditor.InspectorControls && el( wp.blockEditor.InspectorControls, null,
 				props.attributes.spec
 					? el( wp.components.PanelBody, { title: __( 'Edit', 'meiku-charts' ), initialOpen: true },
+						tableSelected && hasLines && el( 'div', { className: 'meiku-data-inspector-lines',
+							onPointerEnter: () => setLinePointer( true ), onPointerLeave: () => setLinePointer( false ),
+							onFocus: () => setLineFocus( true ), onBlur( event ) {
+								if ( ! event.currentTarget.contains( event.relatedTarget ) ) {
+									setLineFocus( false );
+								}
+							},
+						},
+						el( wp.components.ToggleControl, { label: linesLabel, checked: savedLines === 'grid',
+							onChange: ( on ) => props.setAttributes( { spec: withColumnLines( spec, on ? 'grid' : 'rows' ) } ),
+						} ),
+						el( panels.Info, { label: linesLabel, onOpen: setLineHelp,
+							text: __( 'Show vertical lines between columns. Row lines stay visible in either mode.', 'meiku-charts' ),
+						} ) ),
 						editWithAI() )
 					: el( wp.components.PanelBody, { title: __( 'AI assistant', 'meiku-charts' ), initialOpen: true },
 						aiHelp( __( 'Paste from your assistant, or connect WordPress so it can edit your posts.', 'meiku-charts' ), 'meiku-charts-inspector__ai' ) ) ),
 			pending && el( 'div', { className: 'meiku-charts-replacement' },
-				el( 'p', { role: 'status' }, __( 'Check the preview, then apply the replacement.', 'meiku-charts' ) ),
+				el( 'p', { role: 'status' }, props.attributes.spec ? __( 'Check the preview, then apply the replacement.', 'meiku-charts' ) : __( 'Embed preview', 'meiku-charts' ) ),
+				pending.map( ( chart, index ) => el( Preview, { key: index, ...chart, position: position + index } ) ),
 				el( 'div', { className: 'meiku-charts-paste__actions' },
 					el( wp.components.Button, {
 						variant: 'primary', className: 'meiku-charts-primary', 'data-meiku-apply': true,
 						onClick() {
 							saveCharts( pending );
 						},
-					}, __( 'Apply replacement', 'meiku-charts' ) ),
+					}, props.attributes.spec ? __( 'Apply replacement', 'meiku-charts' ) : __( 'Insert embed', 'meiku-charts' ) ),
 					textState[ 0 ] && el( wp.components.Button, {
 						variant: 'secondary',
 						onClick() {
@@ -508,13 +682,46 @@
 							setPending( null );
 						},
 					}, __( 'Edit pasted code', 'meiku-charts' ) ),
-					el( wp.components.Button, { variant: 'tertiary', onClick: closeForm }, __( 'Cancel', 'meiku-charts' ) ) ),
-				pending.map( ( chart, index ) => el( Preview, { key: index, ...chart, position: position + index } ) ) ),
-			form && ! pending && el( wp.components.Placeholder, {
+					el( wp.components.Button, { variant: 'tertiary', onClick: closeForm }, __( 'Cancel', 'meiku-charts' ) ) ) ),
+			dataPanel && panels && el( panels.ImportPanel, {
+				base: mode === 'update' ? spec : null,
+				license: updateBase?.license,
+				shape: mode === 'update' ? shape : null, preview: Preview, position, dropped: spreadsheet, cancel: closeForm,
+				apply( attributes ) {
+					if ( mode === 'update' && ( props.attributes.spec !== updateBase?.spec || props.attributes.license !== updateBase?.license ||
+						props.attributes.fallback !== updateBase?.fallback || props.attributes.dataFallback !== updateBase?.dataFallback ) ) {
+						closeForm();
+						errorState[ 1 ]( { error: 'outdated-update' } );
+						return;
+					}
+					saveCharts( [ { ...attributes, license: updateBase?.license || '' } ],
+						mode === 'update' ? __( 'Data updated', 'meiku-charts' ) : __( 'Table inserted', 'meiku-charts' ) );
+				},
+			} ),
+			mode === 'existing' && panels && el( panels.Picker, {
+				preview: Preview, position, cancel: closeForm,
+				copy: ( attributes ) => saveCharts( [ attributes ] ),
+				share( ref ) {
+					closeForm();
+					props.onReplace( [ wp.blocks.createBlock( 'core/block', { ref } ) ] );
+				},
+			} ),
+			form && ! pending && ! dataPanel && mode !== 'existing' && el( wp.components.Placeholder, {
 				className: 'meiku-charts-paste' + ( dragState[ 0 ] ? ' is-dragging' : '' ), icon: brandIcon(),
 				label: __( 'Meiku Chart', 'meiku-charts' ),
 			}, el( 'div', { className: 'meiku-charts-paste__form' },
-				el( wp.components.TextareaControl, {
+				! props.attributes.spec && panels && ! mode && el( wp.element.Fragment, null,
+					el( 'h3', { className: 'meiku-data-intake-title' }, __( 'Add a chart or table', 'meiku-charts' ) ),
+					el( 'p', { className: 'meiku-data-intake-hint' }, __( 'Paste spreadsheet cells, an embed, or JSON into this block.', 'meiku-charts' ) ),
+					el( 'div', { className: 'meiku-data-paths' },
+						paths.map( ( [ value, label, caption, icon ] ) => el( wp.components.Button, {
+							key: value, className: 'meiku-data-path' + ( value === 'data' ? ' is-featured' : '' ), 'data-meiku-mode': value,
+							onClick: () => setPath( value ),
+						},
+						el( 'img', { src: window.meikuChartsEditor.iconsUrl + icon, alt: '', width: 42, height: 42 } ),
+						el( 'span', null, el( 'strong', null, label ), el( 'small', null, caption ) ),
+						el( 'span', { className: 'meiku-data-path-arrow', 'aria-hidden': true }, '›' ) ) ) ) ),
+				( props.attributes.spec || mode === 'code' || ! panels ) && el( wp.components.TextareaControl, {
 					label: __( 'Paste embed code, an AI answer, or chart JSON', 'meiku-charts' ),
 					help: __( 'Or drop an HTML, TXT, or JSON file. Files stay in your browser.', 'meiku-charts' ),
 					name: 'meiku-charts-embed', autoComplete: 'off', spellCheck: false,
@@ -524,16 +731,16 @@
 						textState[ 1 ]( value );
 					}, rows: 5,
 				} ),
-				! props.attributes.spec && aiHelp( __( 'Connect Meiku Charts in ChatGPT or Claude, then paste the answer here.', 'meiku-charts' ), 'meiku-charts-paste__ai' ),
+				! props.attributes.spec && ( mode === 'code' || ! panels ) && aiHelp( __( 'Connect Meiku Charts in ChatGPT or Claude, then paste the answer here.', 'meiku-charts' ), 'meiku-charts-paste__ai' ),
 				feedback(),
 				el( 'div', { className: 'meiku-charts-paste__actions' },
-					el( wp.components.Button, {
+					( props.attributes.spec || mode === 'code' || ! panels ) && el( wp.components.Button, {
 						variant: 'primary', className: 'meiku-charts-primary', onClick: add, disabled: busyState[ 0 ], isBusy: busyState[ 0 ],
 					}, props.attributes.spec ? __( 'Preview replacement', 'meiku-charts' ) : __( 'Add chart', 'meiku-charts' ) ),
-					el( wp.components.Button, { variant: 'secondary', 'aria-expanded': examplesState[ 0 ], onClick() {
+					el( wp.components.Button, { variant: 'link', 'aria-expanded': examplesState[ 0 ], onClick() {
 						examplesState[ 1 ]( ! examplesState[ 0 ] );
 					} }, __( 'Try an example', 'meiku-charts' ) ),
-					props.attributes.spec && el( wp.components.Button, { variant: 'tertiary', onClick: closeForm }, __( 'Cancel', 'meiku-charts' ) ) ),
+					( props.attributes.spec || mode === 'code' ) && el( wp.components.Button, { variant: 'link', onClick: closeForm }, __( 'Cancel', 'meiku-charts' ) ) ),
 				examplesState[ 0 ] && el( 'div', { className: 'meiku-charts-examples', role: 'group', 'aria-label': __( 'Choose an example', 'meiku-charts' ) },
 					window.meikuChartsExamples.map( function( example ) {
 						const labels = { column: __( 'Columns', 'meiku-charts' ), table: __( 'Live table', 'meiku-charts' ), line: __( 'Line', 'meiku-charts' ) };
@@ -543,11 +750,11 @@
 						el( ExampleIcon, { type: example.id } ), el( 'span', null, labels[ example.id ] ) );
 					} ) ),
 				el( 'div', { className: 'meiku-charts-paste__links' },
-					el( wp.components.Button, { variant: 'secondary', href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Create a chart', 'meiku-charts' ), externalArrow() ),
-					el( wp.components.Button, { variant: 'secondary', href: 'https://meikucharts.com/table-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Create a table', 'meiku-charts' ), externalArrow() ) ),
+					el( wp.components.Button, { variant: 'link', href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open Chart Maker', 'meiku-charts' ), externalArrow() ),
+					el( wp.components.Button, { variant: 'link', href: 'https://meikucharts.com/table-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open Table Maker', 'meiku-charts' ), externalArrow() ) ),
 				el( 'p', { className: 'meiku-charts-paste__credit' }, __( 'Free charts show a small Meiku Charts credit.', 'meiku-charts' ) ),
 			) ),
-			props.attributes.spec && ! pending && el( Preview, { ...props.attributes, position } ) );
+			props.attributes.spec && ! pending && ! dataPanel && el( Preview, { ...props.attributes, spec: displayed, position, highlightLines } ) );
 	}
 
 	/**
@@ -627,7 +834,10 @@
 		keywords: [ __( 'chart', 'meiku-charts' ), __( 'graph', 'meiku-charts' ), __( 'table', 'meiku-charts' ),
 			__( 'data', 'meiku-charts' ), __( 'visualization', 'meiku-charts' ) ],
 		icon: brandIcon(),
-		attributes: { spec: { type: 'string', default: '' }, license: { type: 'string', default: '' }, fallback: { type: 'string', default: '' } },
+		attributes: {
+			spec: { type: 'string', default: '' }, license: { type: 'string', default: '' },
+			fallback: { type: 'string', default: '' }, dataFallback: { type: 'boolean', default: false },
+		},
 		supports: { align: [ 'wide', 'full' ], html: false },
 		edit: Edit,
 		save() {

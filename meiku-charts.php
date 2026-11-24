@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Meiku Charts
  * Description: Animated charts and live tables from Meiku Charts, with a paste block and shortcode.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Meiku Charts
@@ -25,20 +25,31 @@ require_once __DIR__ . '/includes/library-screen.php';
 require_once __DIR__ . '/includes/abilities.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/screens.php';
+require_once __DIR__ . '/includes/data-library.php';
+require_once __DIR__ . '/includes/data-fallback.php';
 
 /** Register the readable editor scripts and dynamic block.
  *
  * @return void
  */
 function meiku_charts_init() {
-	wp_register_style( 'meiku-charts-font', plugins_url( 'inter.css', __FILE__ ), array(), '1.2.0' );
-	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.2.0', true );
-	wp_register_script( 'meiku-charts-examples', plugins_url( 'examples.js', __FILE__ ), array(), '1.2.0', true );
+	wp_register_style( 'meiku-charts-font', plugins_url( 'inter.css', __FILE__ ), array(), '1.3.0' );
+	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.3.0', true );
+	wp_register_script( 'meiku-charts-examples', plugins_url( 'examples.js', __FILE__ ), array(), '1.3.0', true );
+	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.3.0', true );
+	wp_register_script( 'meiku-charts-data-update', plugins_url( 'data-update.js', __FILE__ ), array( 'meiku-charts-data-input' ), '1.3.0', true );
+	wp_register_script(
+		'meiku-charts-data-editor',
+		plugins_url( 'data-editor.js', __FILE__ ),
+		array( 'meiku-charts-paste', 'meiku-charts-data-update', 'wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
+		'1.3.0',
+		true
+	);
 	wp_register_script(
 		'meiku-charts-editor',
 		plugins_url( 'editor.js', __FILE__ ),
-		array( 'meiku-charts-paste', 'meiku-charts-examples', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-shortcode', 'wp-dom-ready', 'wp-hooks' ),
-		'1.2.0',
+		array( 'meiku-charts-paste', 'meiku-charts-examples', 'meiku-charts-data-editor', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-notices', 'wp-shortcode', 'wp-dom-ready', 'wp-hooks' ),
+		'1.3.0',
 		true
 	);
 	wp_add_inline_script(
@@ -49,12 +60,15 @@ function meiku_charts_init() {
 				'iconsUrl'      => plugins_url( 'icons/', __FILE__ ),
 				'focus'         => meiku_charts_editor_target(),
 				'example'       => 'example' === meiku_charts_new_mode(),
+				'paste'         => 'paste' === meiku_charts_new_mode(),
+				'locale'        => str_replace( '_', '-', determine_locale() ),
 				'aiSettingsUrl' => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=meiku-charts-connections#meiku-charts-ai' ) : '',
 			)
 		) . ';',
 		'before'
 	);
 	wp_set_script_translations( 'meiku-charts-editor', 'meiku-charts' );
+	wp_set_script_translations( 'meiku-charts-data-editor', 'meiku-charts' );
 	register_block_type( __DIR__, array( 'render_callback' => 'meiku_charts_render' ) );
 	add_shortcode( 'meiku_chart', 'meiku_charts_shortcode' );
 }
@@ -162,19 +176,20 @@ add_filter( 'rocket_delay_js_exclusions', 'meiku_charts_delay_exclusions' );
  * @param string $spec Validated, HTML-safe chart JSON.
  * @param array  $attributes Original chart attributes.
  * @param string $geometry Optional critical layout styles on a published block.
+ * @param bool   $eager Whether the example should render before it enters the viewport.
  * @return string
  */
-function meiku_charts_embed_markup( $spec, $attributes, $geometry = '' ) {
+function meiku_charts_embed_markup( $spec, $attributes, $geometry = '', $eager = false ) {
 	$key      = $attributes['license'] ?? '';
 	$license  = is_string( $key ) && preg_match( '/^mk_[a-z2-7]{24}$/D', $key ) ? ' license="' . esc_attr( $key ) . '"' : '';
 	$fallback = $attributes['fallback'] ?? '';
 	if ( ! is_string( $fallback ) || strlen( $fallback ) > 512 * 1024 || ! preg_match( '/^\s*<table\b/i', $fallback ) ) {
 		$fallback = '';
 	}
-	$fallback = wp_kses_post( $fallback );
+	$fallback = true === ( $attributes['dataFallback'] ?? false ) ? meiku_charts_data_fallback( json_decode( $spec ), $eager ) : wp_kses_post( $fallback );
 	$style    = '' === $geometry ? '' : ' style="' . esc_attr( $geometry ) . '"';
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Spec is validated HTML-safe JSON, and the fallback is KSES-filtered.
-	return '<live-chart' . $style . $license . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
+	return '<live-chart' . ( $eager ? ' loading="eager"' : '' ) . $style . $license . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
 }
 
 /** Render a block or shortcode chart after revalidating every attribute.

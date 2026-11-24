@@ -98,7 +98,15 @@
 	background: #edf2ff;
 	border-color: #d4def5;
 }
+.meiku-library-empty { grid-template-columns: minmax(0,1fr); }
 .meiku-library-empty .meiku-demo-table { margin-top: 0; }
+.meiku-intro-story { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "title scene" "copy scene"; align-items: start; gap: 8px 20px; }
+.meiku-intro-story h2 { grid-area: title; align-self: end; }
+.meiku-intro-story .meiku-admin-scene { grid-area: scene; margin: 0; }
+.meiku-intro-copy { grid-area: copy; }
+@media (max-width: 680px) {
+	.meiku-intro-story { grid-template-columns: minmax(0,1fr); grid-template-areas: "title" "scene" "copy"; }
+}
 
 @media screen and (max-width: 1050px) {
 	.meiku-library-search input[type="search"] { flex-basis: 100%; }

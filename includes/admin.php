@@ -85,7 +85,7 @@ function meiku_charts_admin_style( $hook ) {
 	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
 	if ( 'toplevel_page_meiku-charts-library' === $hook ) {
 		wp_enqueue_style( 'meiku-charts-library', plugins_url( 'library.css', $file ), array( 'meiku-charts-admin' ), $asset_version );
-		wp_enqueue_script( 'meiku-charts-library', plugins_url( 'library.js', $file ), array( 'meiku-charts-paste', 'wp-i18n' ), '1.2.0', true );
+		wp_enqueue_script( 'meiku-charts-library', plugins_url( 'library.js', $file ), array( 'meiku-charts-paste', 'wp-i18n', 'utils' ), $asset_version, true );
 		wp_set_script_translations( 'meiku-charts-library', 'meiku-charts' );
 	}
 }

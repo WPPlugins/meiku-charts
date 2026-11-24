@@ -154,8 +154,45 @@
 .meiku-disclosure { margin-top: 12px; border-top: 1px solid var(--meiku-line); }
 .meiku-disclosure summary { min-height: 44px; padding-block: 11px; font-weight: 650; cursor: pointer; }
 .meiku-disclosure[open] { padding-bottom: 4px; }
-.meiku-clients { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-block: 4px 12px; }
-.meiku-clients li { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+.meiku-connection-body { display: grid; gap: 16px; padding: 4px 0 12px; }
+.meiku-connection-body > .button { justify-self: start; max-width: 100%; }
+.meiku-connection-details .meiku-charts-copy-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: end;
+	gap: 8px 12px;
+	padding: 12px;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+}
+.meiku-connection-details .meiku-charts-prompt-result { grid-column: 1 / -1; width: min(100%, 240px); }
+.meiku-connection-details .meiku-charts-prompt-result svg { width: 100%; }
+.meiku-connection-details .meiku-charts-prompt-result text { fill: var(--meiku-ink); font-size: 13px; }
+.meiku-connection-details .mk-preview-title { font-weight: 700; }
+.meiku-connection-details :is(.mk-preview-grid,.mk-preview-copy,.mk-preview-previous) { fill: none; stroke: #adb9cc; }
+.meiku-connection-details .mk-preview-bar-soft { fill: #e0f1e5; }
+.meiku-connection-details .mk-preview-bar { fill: #23845d; }
+.meiku-connection-details .mk-preview-line { fill: none; stroke: #23845d; stroke-width: 2; }
+.meiku-connection-details .meiku-charts-copy-title { margin: 0 0 6px; color: var(--meiku-ink); }
+.meiku-connection-details .meiku-charts-copy-value { margin: 0; padding: 8px 10px; border-radius: 6px; background: var(--meiku-quiet); }
+.meiku-connection-details .is-address { font-family: ui-monospace, Consolas, monospace; }
+.meiku-clients { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 12px; margin: 0; }
+.meiku-clients li {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 44px;
+	margin: 0;
+	padding: 6px 8px;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+	font-size: 12px;
+}
+.meiku-clients img { flex: none; }
+@media (max-width: 500px) {
+	.meiku-connection-details .meiku-charts-copy-row:not(.meiku-charts-copy-row--address) { grid-template-columns: minmax(0, 1fr); align-items: start; }
+	.meiku-connection-details .meiku-charts-copy-row > button { justify-self: start; }
+}
 
 .meiku-connection-status { margin: 12px 0; }
 .meiku-connection-status div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-block-start: 1px solid var(--meiku-line); }
@@ -163,6 +200,8 @@
 .meiku-badge { display: inline-block; padding: 3px 6px; background: var(--meiku-quiet); color: #3e4a62; border-radius: 5px; font-size: 11px; font-weight: 650; line-height: 1.25; }
 .meiku-badge-ready { background: #e0f1e5; color: #21573b; }
 .meiku-badge-pro { background: #cbff92; color: #173c24; vertical-align: middle; }
+.meiku-admin-scene { width: min(100%,468px); margin: 12px 0; }
+.meiku-admin-scene img { display: block; width: 100%; height: auto; border-radius: 9px; }
 .meiku-branding { background: #eff5eb; border-color: #cfded0; }
 
 .meiku-admin .meiku-credit-preview,
