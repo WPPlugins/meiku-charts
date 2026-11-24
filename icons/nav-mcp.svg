@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">AI / MCP</title>
+<path d="M6 7L12 12" fill="none" stroke="#B4B9CD" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M18 7L12 12" fill="none" stroke="#B4B9CD" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M6 18L12 12" fill="none" stroke="#B4B9CD" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M18 18L12 12" fill="none" stroke="#B4B9CD" stroke-width="1.6" stroke-linecap="round"/>
+<circle cx="6" cy="6" r="3" fill="#5DA7EC"/>
+<circle cx="18" cy="6" r="3" fill="#59C8A5"/>
+<circle cx="6" cy="18" r="3" fill="#EC718F"/>
+<circle cx="18" cy="18" r="3" fill="#F1CD79"/>
+<circle cx="12" cy="12" r="3.6" fill="#A89BC5"/>
+</svg>

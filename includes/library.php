@@ -238,6 +238,8 @@ function meiku_charts_library_add( &$rows, $items, $patterns, $location, $ancest
 				'type'      => 'table' === $data->type ? 'table' : 'chart',
 				'summary'   => meiku_charts_library_summary( $data ),
 				'spec'      => $spec,
+				'license'   => $attributes['license'] ?? '',
+				'fallback'  => $attributes['fallback'] ?? '',
 				'synced'    => false,
 				'modified'  => 0,
 				'locations' => array(),
@@ -266,20 +268,36 @@ function meiku_charts_library_summary( $spec ) {
 	if ( 'table' === $spec->type ) {
 		$rows    = is_array( $data->rows ?? null ) ? count( $data->rows ) : 0;
 		$columns = is_array( $data->columns ?? null ) ? count( $data->columns ) : 0;
-		return sprintf(
-			/* translators: 1: number of rows, 2: number of columns. */
-			__( '%1$d rows · %2$d columns', 'meiku-charts' ),
-			$rows,
-			$columns
-		);
+		/* translators: %s: localized number of table rows. */
+		$row_label = sprintf( _n( '%s row', '%s rows', $rows, 'meiku-charts' ), number_format_i18n( $rows ) );
+		/* translators: %s: localized number of table columns. */
+		$column_label = sprintf( _n( '%s column', '%s columns', $columns, 'meiku-charts' ), number_format_i18n( $columns ) );
+		return $row_label . ' · ' . $column_label;
 	}
 	$points = $data->labels ?? $data->points ?? $data->series[0]->values ?? null;
 	if ( ! is_array( $points ) ) {
 		return '';
 	}
 	$count = count( $points );
-	/* translators: %d: number of data points. */
-	return sprintf( _n( '%d point', '%d points', $count, 'meiku-charts' ), $count );
+	/* translators: %s: localized number of data points. */
+	return sprintf( _n( '%s point', '%s points', $count, 'meiku-charts' ), number_format_i18n( $count ) );
+}
+
+/**
+ * Check the user's editable placements for a published post or page.
+ *
+ * @param array $rows Inventory records.
+ * @return bool
+ */
+function meiku_charts_has_published_item( $rows ) {
+	foreach ( $rows as $row ) {
+		foreach ( $row['locations'] as $place ) {
+			if ( ! $place['pattern'] && 'publish' === $place['status'] ) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 /**
@@ -292,15 +310,17 @@ function meiku_charts_library_summary( $spec ) {
  * @return array
  */
 function meiku_charts_library_query( $search, $filter, $sort, $page ) {
-	$counts = array(
+	$counts        = array(
 		'all'   => 0,
 		'chart' => 0,
 		'table' => 0,
 		'draft' => 0,
 	);
-	$rows   = array();
-	$pages  = array();
+	$rows          = array();
+	$pages         = array();
+	$has_published = false;
 	foreach ( meiku_charts_library_inventory() as $key => $row ) {
+		$has_published = $has_published || meiku_charts_has_published_item( array( $row ) );
 		if ( '' !== $search ) {
 			// PHP 7.4 warns on an empty needle, so only search with one.
 			$titles   = array_column( $row['locations'], 'title' );
@@ -353,10 +373,11 @@ function meiku_charts_library_query( $search, $filter, $sort, $page ) {
 	unset( $row );
 
 	return array(
-		'rows'   => $slice,
-		'counts' => $counts,
-		'pages'  => count( $pages ),
-		'total'  => $total,
-		'page'   => $page,
+		'rows'          => $slice,
+		'has_published' => $has_published,
+		'counts'        => $counts,
+		'pages'         => count( $pages ),
+		'total'         => $total,
+		'page'          => $page,
 	);
 }

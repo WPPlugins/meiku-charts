@@ -1,313 +1,223 @@
-.meiku-charts-settings {
-	--mk-settings-surface: #fff;
-	--mk-settings-panel: #f6f7f7;
-	--mk-settings-result: #eaf2f8;
-	--mk-settings-border: #c3c4c7;
-	--mk-settings-ink: #1d2327;
-	--mk-settings-muted: #50575e;
-	--mk-settings-link: #145780;
-	--mk-settings-primary: #145780;
-	--mk-settings-on-primary: #fff;
-	--mk-settings-success: #176b39;
-	--mk-settings-success-surface: #eef8f0;
-	max-width: 1080px;
-	color: var(--mk-settings-ink);
-}
-.admin-color-midnight .meiku-charts-settings {
-	--mk-settings-surface: #252b33;
-	--mk-settings-panel: #303843;
-	--mk-settings-result: #344b60;
-	--mk-settings-border: #738195;
-	--mk-settings-ink: #f3f6fa;
-	--mk-settings-muted: #d3dbe5;
-	--mk-settings-link: #abd9ff;
-	--mk-settings-primary: #abd9ff;
-	--mk-settings-on-primary: #102533;
-	--mk-settings-success: #91e4ac;
-	--mk-settings-success-surface: #183d29;
-	background: #1d2327;
-	padding: clamp(12px, 2vw, 24px);
-}
-.meiku-charts-settings h1,
-.meiku-charts-settings h2,
-.meiku-charts-settings h3,
-.meiku-charts-settings h4 {
-	color: var(--mk-settings-ink);
-}
-.meiku-charts-settings a:not(.button) {
-	color: var(--mk-settings-link);
-}
-.meiku-charts-settings :is(a, button, summary):focus-visible {
-	outline: 2px solid var(--mk-settings-link);
-	outline-offset: 3px;
-	box-shadow: none;
-}
-.meiku-charts-settings__grid {
-	display: grid;
-	grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
-	gap: 20px;
-	margin-top: 24px;
-}
-.meiku-charts-settings .card {
+.meiku-admin {
+	--meiku-ink: #070a26;
+	--meiku-muted: #56607c;
+	--meiku-surface: #fefeff;
+	--meiku-line: #d5deea;
+	--meiku-soft: #edf5fa;
+	--meiku-quiet: #eef1f4;
+	--meiku-scarlet: #be3037;
+	--meiku-scarlet-hover: #a5232a;
+	--meiku-dark: #070a14;
+	--meiku-focus: #1570b3;
 	box-sizing: border-box;
-	max-width: none;
-	margin: 0;
-	padding: 24px;
-	border-color: var(--mk-settings-border);
-	background: var(--mk-settings-surface);
+	max-width: 1430px;
+	color: var(--meiku-ink);
+	font: 400 14px/1.5 "Meiku Inter", system-ui, sans-serif;
 }
-.meiku-charts-settings .card h2 {
-	margin-top: 0;
-}
-.meiku-charts-settings .meiku-charts-settings__ai {
-	margin-top: 24px;
-	scroll-margin-top: 52px;
-}
-.meiku-charts-settings__ai > h2 {
-	margin-bottom: 8px;
-	font-size: clamp(20px, 2.2vw, 26px);
-	line-height: 1.2;
-}
-.meiku-charts-settings__intro {
-	margin: 0 0 20px;
-	color: var(--mk-settings-muted);
-	font-size: 14px;
-}
-.meiku-charts-settings__ai-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 16px;
-}
-.meiku-charts-ai-route {
-	min-width: 0;
-	padding: 18px;
-	border: 1px solid var(--mk-settings-border);
-	border-radius: 4px;
-	background: var(--mk-settings-panel);
-}
-.meiku-charts-ai-route h3 {
-	margin: 8px 0 14px;
-	font-size: 18px;
-	line-height: 1.3;
-}
-.meiku-charts-ai-route__label {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0;
-	color: var(--mk-settings-link);
-	font-weight: 600;
-}
-.meiku-charts-ai-route > :last-child {
-	margin-bottom: 0;
-}
-.meiku-charts-settings__prompts {
-	margin-top: 24px;
-}
-.meiku-charts-settings__prompts > h3 {
-	font-size: 18px;
-}
-.meiku-charts-settings__prompts > h4 {
-	margin: 16px 0 8px;
-	font-size: 14px;
-}
-.meiku-charts-prompt-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
-}
-.meiku-charts-prompt-grid--wordpress {
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.meiku-charts-copy-row {
-	display: grid;
-	grid-template-rows: auto 1fr auto;
-	justify-items: start;
-	gap: 12px;
-	min-width: 0;
-	padding: 12px;
-	border: 1px solid var(--mk-settings-border);
-	border-radius: 4px;
-	background: var(--mk-settings-panel);
-}
-.meiku-charts-copy-row--address {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	background: var(--mk-settings-surface);
-}
-.meiku-charts-copy-row--address .meiku-charts-copy-text {
-	flex: 1 1 156px;
-}
-.meiku-charts-prompt-result {
-	box-sizing: border-box;
-	width: 100%;
-	margin: 0;
-	overflow: hidden;
-	border-radius: 3px;
-	background: var(--mk-settings-surface);
-	color: var(--mk-settings-ink);
-}
-.meiku-charts-prompt-result svg {
-	display: block;
-	width: 100%;
-	height: 138px;
-}
-.meiku-charts-prompt-result text {
-	fill: var(--mk-settings-ink);
-	font-family: inherit;
-	font-size: 11px;
-}
-.meiku-charts-prompt-result .mk-preview-title {
-	font-size: 12px;
-	font-weight: 600;
-}
-.mk-preview-grid {
-	stroke: var(--mk-settings-border);
-	stroke-width: 0.5;
-	fill: none;
-}
-.mk-preview-bar {
-	fill: var(--mk-settings-primary);
-}
-.mk-preview-bar-soft {
-	fill: var(--mk-settings-result);
-}
-.mk-preview-line {
-	stroke: var(--mk-settings-primary);
-	stroke-width: 3;
-	fill: none;
-}
-.mk-preview-copy,
-.mk-preview-previous {
-	stroke: var(--mk-settings-muted);
-	stroke-width: 2;
-	fill: none;
-}
-.mk-preview-previous {
-	stroke-dasharray: 4 4;
-	opacity: 0.65;
-}
-.meiku-charts-copy-text {
-	min-width: 0;
-}
-.meiku-charts-copy-text .meiku-charts-copy-title {
-	margin: 0 0 4px;
-}
-.meiku-charts-copy-text .meiku-charts-copy-value {
-	margin: 0;
-	overflow-wrap: anywhere;
-	color: var(--mk-settings-muted);
-}
-.meiku-charts-copy-value.is-address {
-	font-family: Consolas, Monaco, monospace;
-}
-.meiku-charts-settings .button {
+
+.meiku-admin :is(*, *::before, *::after) { box-sizing: border-box; }
+.meiku-admin [hidden] { display: none !important; }
+.meiku-admin :is(h1, h2, h3, p, figure) { margin: 0; }
+.meiku-admin :is(h1, h2, h3) { color: var(--meiku-ink); }
+.meiku-admin h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 750; line-height: 1.14; letter-spacing: -.035em; }
+.meiku-admin h2 { font-size: 21px; font-weight: 700; line-height: 1.24; letter-spacing: -.02em; }
+.meiku-admin h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.meiku-admin :is(select, input, button, textarea) { font-family: inherit; }
+.meiku-admin p { max-width: 68ch; font-size: inherit; }
+.meiku-admin img { max-width: 100%; object-fit: contain; }
+.meiku-admin a { color: #135c97; }
+.meiku-admin live-chart { font-family: system-ui, sans-serif; }
+.meiku-admin :focus-visible { outline: 2px solid var(--meiku-focus); outline-offset: 2px; box-shadow: none; }
+
+.meiku-admin .button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	flex-shrink: 0;
+	gap: 8px;
 	min-height: 44px;
-	touch-action: manipulation;
+	min-width: 0;
+	padding: 8px 13px;
+	border-color: var(--meiku-line);
+	border-radius: 8px;
+	background: var(--meiku-surface);
+	color: var(--meiku-ink);
+	font-size: 13px;
+	font-weight: 650;
+	line-height: 1.25;
+	text-align: center;
+	white-space: normal;
+	overflow-wrap: normal;
+	word-break: normal;
+	hyphens: none;
 }
-.meiku-charts-copy-row .button {
-	min-width: 84px;
+
+.meiku-admin .button:hover { border-color: #8591a7; background: var(--meiku-quiet); color: var(--meiku-ink); }
+.meiku-admin .button:focus-visible { outline: 2px solid var(--meiku-focus); outline-offset: 2px; box-shadow: none; }
+.meiku-admin .button.meiku-button-quiet { background: transparent; border-color: transparent; }
+.meiku-admin .button.meiku-button-quiet:hover { background: var(--meiku-quiet); }
+
+.meiku-admin .button.meiku-button-primary,
+.meiku-admin .button.meiku-button-dark {
+	border-color: transparent;
+	border-radius: 999px;
+	color: #fefeff;
 }
-.meiku-charts-settings .button-secondary {
-	border-color: var(--mk-settings-border);
-	background: var(--mk-settings-surface);
-	color: var(--mk-settings-link);
+
+.meiku-admin .button.meiku-button-primary { background: var(--meiku-scarlet); }
+.meiku-admin .button.meiku-button-primary:hover { background: var(--meiku-scarlet-hover); }
+.meiku-admin .button.meiku-button-dark { background: var(--meiku-dark); }
+.meiku-admin .button.meiku-button-dark:hover { background: #222942; }
+
+.meiku-admin-header {
+	display: flex;
+	align-items: center;
+	gap: clamp(8px, 2vw, 24px);
+	padding-top: 16px;
+	border-bottom: 1px solid var(--meiku-line);
 }
-.meiku-charts-settings .button-primary {
-	border-color: var(--mk-settings-primary);
-	background: var(--mk-settings-primary);
-	color: var(--mk-settings-on-primary);
+
+.meiku-admin-identity { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; }
+.meiku-admin-identity img { flex: none; }
+.meiku-admin-identity strong { display: block; font-size: 15px; }
+.meiku-admin-identity span { display: block; color: var(--meiku-muted); font-size: 11px; }
+
+.meiku-admin-tabs {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-self: stretch;
+	column-gap: clamp(4px, 1.2vw, 16px);
+	min-width: 0;
 }
-.meiku-charts-settings .button:hover {
-	text-decoration: underline;
+
+.meiku-admin-tabs a {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 7px;
+	max-width: 100%;
+	min-height: 44px;
+	padding-inline: 4px;
+	border-bottom: 3px solid transparent;
+	color: var(--meiku-ink);
+	font-weight: 700;
+	text-decoration: none;
+	overflow-wrap: normal;
+	word-break: normal;
+	hyphens: none;
 }
-.meiku-charts-settings__status {
+
+.meiku-admin-tabs img { flex: none; }
+.meiku-admin-tabs a:hover { background: var(--meiku-quiet); }
+.meiku-admin-tabs a[aria-current] { border-bottom-color: var(--meiku-dark); }
+.meiku-admin-add { flex: none; margin-bottom: 13px !important; }
+.meiku-screen-heading { margin-block: 28px 22px; }
+.meiku-admin .meiku-screen-heading p { margin-top: 7px; color: var(--meiku-muted); }
+.meiku-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block-start: 14px; }
+.meiku-actions > * { min-width: 0; max-width: 100%; }
+.meiku-actions svg, .meiku-actions img { flex: none; }
+
+.meiku-panel { min-width: 0; border: 1px solid var(--meiku-line); border-radius: 12px; background: var(--meiku-surface); }
+.meiku-section { padding: clamp(14px, 2.2vw, 24px); }
+.meiku-section p:not(.meiku-eyebrow) { margin-block-start: 7px; color: var(--meiku-muted); }
+.meiku-section-title { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.meiku-section-title img { flex: none; }
+.meiku-section-title > div { min-width: 0; }
+.meiku-eyebrow { color: #425477; font-size: 11px !important; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; }
+
+.meiku-connections-grid {
 	display: grid;
-	gap: 8px;
-	margin: 12px 0;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: start;
+	gap: 16px;
+	margin-block-end: 16px;
 }
-.meiku-charts-connection {
-	margin: 16px 0;
-	padding: 14px;
-	border: 1px solid var(--mk-settings-border);
-	border-radius: 4px;
-	background: var(--mk-settings-surface);
-}
-.meiku-charts-connection.is-ready {
-	border-color: var(--mk-settings-success);
-	background: var(--mk-settings-success-surface);
-}
-.meiku-charts-connection__title {
-	display: flex;
+
+.meiku-directory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.meiku-directory a {
+	display: grid;
+	grid-template-columns: 24px minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 8px;
-	margin: 0;
-	font-size: 16px;
+	min-height: 64px;
+	padding: 8px 10px;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+	color: var(--meiku-ink);
+	text-decoration: none;
 }
-.is-ready .meiku-charts-connection__title {
-	color: var(--mk-settings-success);
+
+.meiku-directory img[src$="/openai.svg"] { filter: invert(30%) sepia(63%) saturate(1044%) hue-rotate(122deg) brightness(91%) contrast(94%); }
+.meiku-directory img[src$="/claude.svg"] { filter: invert(39%) sepia(53%) saturate(822%) hue-rotate(328deg) brightness(99%) contrast(94%); }
+.meiku-directory a:hover { background: var(--meiku-quiet); }
+.meiku-directory small { display: block; color: var(--meiku-muted); font-size: 12px; line-height: 1.3; }
+.meiku-disclosure { margin-top: 12px; border-top: 1px solid var(--meiku-line); }
+.meiku-disclosure summary { min-height: 44px; padding-block: 11px; font-weight: 650; cursor: pointer; }
+.meiku-disclosure[open] { padding-bottom: 4px; }
+.meiku-clients { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-block: 4px 12px; }
+.meiku-clients li { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+
+.meiku-connection-status { margin: 12px 0; }
+.meiku-connection-status div { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; border-block-start: 1px solid var(--meiku-line); }
+.meiku-connection-status :is(dt, dd) { margin: 0; }
+.meiku-badge { display: inline-block; padding: 3px 6px; background: var(--meiku-quiet); color: #3e4a62; border-radius: 5px; font-size: 11px; font-weight: 650; line-height: 1.25; }
+.meiku-badge-ready { background: #e0f1e5; color: #21573b; }
+.meiku-badge-pro { background: #cbff92; color: #173c24; vertical-align: middle; }
+.meiku-branding { background: #eff5eb; border-color: #cfded0; }
+
+.meiku-admin .meiku-credit-preview,
+.meiku-demo-table {
+	margin-top: 14px;
+	padding: 5px;
+	min-width: 0;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+	background: var(--meiku-surface);
 }
-.meiku-charts-settings__status > div {
+
+.meiku-credit-preview img { display: block; width: 100%; max-height: 260px; }
+.meiku-credit-preview figcaption { min-height: 22px; padding-inline: 7px; color: var(--meiku-muted); text-align: end; font-size: 11px; }
+.meiku-branding .button[aria-pressed="true"] { background: var(--meiku-quiet); border-color: #8591a7; }
+.meiku-demo-table live-chart { display: block; min-width: 0; }
+
+.meiku-review {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 2px 8px;
-}
-.meiku-charts-settings__status dt {
-	min-width: 88px;
-	font-weight: 600;
-}
-.meiku-charts-settings__status dd {
-	margin: 0;
-}
-.meiku-charts-copy-status {
-	min-height: 1.5em;
-	margin-bottom: 0;
-	color: var(--mk-settings-muted);
-}
-.meiku-charts-copy-field {
-	position: fixed;
-	top: 0;
-	left: -9999px;
-}
-.meiku-charts-settings .ol-default li {
-	margin-bottom: 12px;
-}
-.meiku-charts-settings__actions {
-	display: flex;
 	align-items: center;
-	flex-wrap: wrap;
-	gap: 12px;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-block-start: 16px;
+	padding: 8px 14px;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+	background: var(--meiku-soft);
 }
-.meiku-charts-settings .meiku-charts-settings__services {
-	margin-top: 20px;
+
+.meiku-review .meiku-actions { margin-block-start: 0; }
+.meiku-charts-copy-status { grid-column: 1 / -1; color: var(--meiku-muted); }
+.meiku-charts-copy-status:empty { display: none; }
+.meiku-charts-copy-item { margin-block: 8px; padding: 10px; border: 1px solid var(--meiku-line); border-radius: 8px; }
+.meiku-charts-copy-value.is-address { overflow-wrap: anywhere; }
+.meiku-charts-prompt-result { width: fit-content; padding: 4px; color: #21573b; }
+.meiku-charts-prompt-result svg { display: block; max-width: 100%; }
+.meiku-charts-copy-field { position: fixed; top: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; }
+
+@media screen and (max-width: 920px) {
+	.meiku-admin-header { flex-wrap: wrap; }
+	.meiku-admin-tabs { order: 3; flex-basis: 100%; }
+	.meiku-admin-add { margin-inline-start: auto !important; }
 }
-.meiku-charts-settings__services summary {
-	cursor: pointer;
+
+@media screen and (max-width: 782px) {
+	.meiku-connections-grid { grid-template-columns: minmax(0, 1fr); }
+	.meiku-admin { margin-inline: 10px; }
+	.meiku-screen-heading { margin-block: 22px 16px; }
 }
-.meiku-charts-settings__services summary h2 {
-	display: inline;
-}
-.meiku-charts-settings__services[open] summary {
-	margin-bottom: 20px;
-}
-@media (max-width: 782px) {
-	.meiku-charts-settings__grid,
-	.meiku-charts-settings__ai-grid,
-	.meiku-charts-prompt-grid {
-		grid-template-columns: 1fr;
-	}
-	.meiku-charts-settings .card {
-		padding: 20px;
-	}
-}
-@media (max-width: 440px) {
-	.meiku-charts-settings .card,
-	.meiku-charts-ai-route {
-		padding: 12px;
-	}
+
+@media screen and (max-width: 540px) {
+	.meiku-directory { grid-template-columns: minmax(0, 1fr); }
+	.meiku-admin-tabs a { font-size: 13px; gap: 4px; }
+	.meiku-admin-tabs img { width: 18px; height: 18px; }
+	.meiku-admin-identity { gap: 6px; }
+	.meiku-admin-identity img { width: 32px; height: 32px; }
 }

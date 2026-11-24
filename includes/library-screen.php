@@ -61,91 +61,138 @@ function meiku_charts_library_place( $place ) {
 }
 
 /**
- * Render one chart and its accessible actions.
+ * Print a row that opens the chart's preview.
  *
- * @param array  $row Inventory record.
+ * @param array  $row Chart record.
  * @param string $key Chart identity.
+ * @param string $url Local detail URL.
+ * @param bool   $selected Whether this row has the current preview.
  * @return void
  */
-function meiku_charts_library_row( $row, $key ) {
-	$places   = array_values( $row['locations'] );
-	$first    = $places[0];
-	$view_url = '';
-	foreach ( $places as $place ) {
-		if ( ! $place['pattern'] && 'publish' === $place['status'] && is_post_publicly_viewable( $place['post_id'] ) ) {
-			$view_url = get_permalink( $place['post_id'] );
-			break;
-		}
-	}
+function meiku_charts_library_row( $row, $key, $url, $selected ) {
+	$icons    = array(
+		'table' => 'table.svg',
+		'pie'   => 'compact-donut-chart.svg',
+		'donut' => 'compact-donut-chart.svg',
+		'line'  => 'compact-line-chart.svg',
+	);
+	$statuses = array_column( $row['locations'], 'status' );
+	$status   = get_post_status_object( in_array( 'publish', $statuses, true ) ? 'publish' : reset( $statuses ) );
 	?>
 	<li class="meiku-library-row">
-		<div class="meiku-library-identity">
-			<div class="meiku-library-preview" aria-hidden="true" inert data-chart-spec="<?php echo esc_attr( $row['spec'] ); ?>">
-				<span class="dashicons dashicons-chart-bar"></span>
-			</div>
-			<div class="meiku-library-title">
+		<a class="meiku-library-item" id="meiku-item-<?php echo esc_attr( $key ); ?>" href="<?php echo esc_url( $url ); ?>"
+			<?php
+			if ( $selected ) :
+				?>
+				aria-current="true"<?php endif; ?>>
+			<span class="meiku-library-icon"><?php meiku_charts_admin_icon( $icons[ $row['shape'] ] ?? 'chart.svg', 36 ); ?></span>
+			<span class="meiku-library-item-name">
 				<strong><?php echo esc_html( $row['title'] ); ?></strong>
-				<div class="meiku-library-summary">
-					<span class="meiku-library-badge"><?php echo esc_html( strtoupper( $row['shape'] ) ); ?></span>
+				<small>
 					<?php echo esc_html( $row['summary'] ); ?>
-					<?php if ( $row['synced'] ) : ?>
-						<span class="meiku-library-badge"><?php esc_html_e( 'Synced pattern', 'meiku-charts' ); ?></span>
-					<?php endif; ?>
-				</div>
-			</div>
-		</div>
-		<div class="meiku-library-places">
-			<div class="meiku-library-first-place">
-				<?php meiku_charts_library_place( $first ); ?>
-				<?php if ( count( $places ) > 1 ) : ?>
-					<details id="meiku-places-<?php echo esc_attr( $key ); ?>">
-						<summary class="button button-small"
-							aria-label="<?php esc_attr_e( 'More locations', 'meiku-charts' ); ?>">
-							<?php
-							/* translators: %d: number of additional posts. */
-							echo esc_html( sprintf( __( '+%d', 'meiku-charts' ), count( $places ) - 1 ) );
-							?>
-						</summary>
-						<ul>
-							<?php foreach ( array_slice( $places, 1 ) as $place ) : ?>
-								<li><?php meiku_charts_library_place( $place ); ?></li>
-							<?php endforeach; ?>
-						</ul>
-					</details>
-				<?php endif; ?>
-			</div>
-		</div>
-		<div class="meiku-library-date">
-			<?php if ( $row['modified'] ) : ?>
-				<time datetime="<?php echo esc_attr( gmdate( 'c', $row['modified'] ) ); ?>" title="<?php echo esc_attr( wp_date( get_option( 'date_format' ), $row['modified'] ) ); ?>">
 					<?php
-					/* translators: %s: relative time, e.g. 2 hours. */
-					echo esc_html( sprintf( __( '%s ago', 'meiku-charts' ), human_time_diff( $row['modified'] ) ) );
-					?>
-				</time>
+					if ( $row['synced'] ) :
+						?>
+						· <?php esc_html_e( 'Synced pattern', 'meiku-charts' ); ?><?php endif; ?>
+					<?php if ( $row['modified'] ) : ?>
+						· <time datetime="<?php echo esc_attr( gmdate( 'c', $row['modified'] ) ); ?>"><?php echo esc_html( wp_date( __( 'M j', 'meiku-charts' ), $row['modified'] ) ); ?></time>
+					<?php endif; ?>
+				</small>
+			</span>
+			<?php if ( $status ) : ?>
+				<span class="meiku-badge <?php echo 'publish' === $status->name ? 'meiku-badge-ready' : ''; ?>"><?php echo esc_html( $status->label ); ?></span>
 			<?php endif; ?>
-		</div>
-		<div class="meiku-library-actions">
-			<a class="button" href="<?php echo esc_url( $first['edit_url'] ); ?>"><?php esc_html_e( 'Edit', 'meiku-charts' ); ?></a>
-			<details>
-				<summary class="button" aria-label="<?php esc_attr_e( 'More chart actions', 'meiku-charts' ); ?>"><span aria-hidden="true">⋯</span></summary>
-				<div class="meiku-library-more">
-					<button type="button" class="button-link" data-copy-embed disabled><?php esc_html_e( 'Copy embed code', 'meiku-charts' ); ?></button>
-					<?php if ( $view_url ) : ?>
-						<a href="<?php echo esc_url( $view_url ); ?>"><?php esc_html_e( 'View page', 'meiku-charts' ); ?></a>
-					<?php endif; ?>
-					<?php if ( count( $places ) > 1 ) : ?>
-						<button type="button" class="button-link" data-expand-places="meiku-places-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Open in all posts…', 'meiku-charts' ); ?></button>
-					<?php endif; ?>
-				</div>
-			</details>
-		</div>
+		</a>
 	</li>
 	<?php
 }
 
 /**
- * Show the shared inventory without persisting filters or chart data.
+ * Render the selected chart and the placements the current user can edit.
+ *
+ * @param array  $row Selected chart record.
+ * @param string $key Chart identity.
+ * @param string $back Url to return to the results and the exact row.
+ * @return void
+ */
+function meiku_charts_library_detail( $row, $key, $back ) {
+	$places     = array_values( $row['locations'] );
+	$first      = $places[0];
+	$is_table   = 'table' === $row['type'];
+	$view_url   = '';
+	$post_count = 0;
+	foreach ( $places as $place ) {
+		if ( $place['pattern'] ) {
+			continue;
+		}
+		++$post_count;
+		if ( '' === $view_url && 'publish' === $place['status'] && is_post_publicly_viewable( $place['post_id'] ) ) {
+			$view_url = get_permalink( $place['post_id'] );
+		}
+	}
+	?>
+	<section class="meiku-panel meiku-library-detail" aria-labelledby="meiku-preview-title">
+		<a class="button meiku-button-quiet meiku-library-back" href="<?php echo esc_url( $back ); ?>"><?php esc_html_e( 'Back to list', 'meiku-charts' ); ?></a>
+		<p class="meiku-eyebrow"><?php echo esc_html( $is_table ? __( 'Live table', 'meiku-charts' ) : __( 'Chart', 'meiku-charts' ) ); ?></p>
+		<h2 id="meiku-preview-title" tabindex="-1"><?php esc_html_e( 'Preview', 'meiku-charts' ); ?></h2>
+		<div class="meiku-library-preview <?php echo $is_table || 'story' === $row['shape'] ? 'meiku-content-preview' : 'meiku-graph-preview'; ?>"
+			data-chart-spec="<?php echo esc_attr( $row['spec'] ); ?>"
+			data-chart-embed="<?php echo esc_attr( wp_json_encode( meiku_charts_embed_markup( $row['spec'], $row ), JSON_HEX_TAG | JSON_HEX_AMP ) ); ?>"></div>
+		<div class="meiku-library-places">
+			<h3>
+				<?php
+				if ( $post_count ) {
+					/* translators: %s: localized number of posts or pages using a chart. */
+					echo esc_html( sprintf( _n( 'Used in %s post', 'Used in %s posts', $post_count, 'meiku-charts' ), number_format_i18n( $post_count ) ) );
+				} else {
+					esc_html_e( 'Where it appears', 'meiku-charts' );
+				}
+				?>
+			</h3>
+			<ul>
+				<?php foreach ( array_slice( $places, 0, 1 ) as $place ) : ?>
+					<li><?php meiku_charts_library_place( $place ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+			<?php if ( count( $places ) > 1 ) : ?>
+				<details id="meiku-places-<?php echo esc_attr( $key ); ?>">
+					<summary class="button"><?php esc_html_e( 'More locations', 'meiku-charts' ); ?></summary>
+					<ul>
+						<?php foreach ( array_slice( $places, 1 ) as $place ) : ?>
+							<li><?php meiku_charts_library_place( $place ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				</details>
+			<?php endif; ?>
+		</div>
+		<div class="meiku-actions meiku-library-actions">
+			<?php if ( $first['edit_url'] ) : ?>
+				<a class="button meiku-button-dark meiku-library-post" href="<?php echo esc_url( $first['edit_url'] ); ?>"><?php esc_html_e( 'Open post editor', 'meiku-charts' ); ?></a>
+			<?php endif; ?>
+			<a class="button meiku-library-maker" data-maker-link hidden target="_blank" rel="noopener noreferrer">
+				<?php meiku_charts_admin_icon( $is_table ? 'table.svg' : 'chart.svg', 20 ); ?>
+				<span><?php echo esc_html( $is_table ? __( 'Open Table Maker', 'meiku-charts' ) : __( 'Open Chart Maker', 'meiku-charts' ) ); ?></span>
+				<?php meiku_charts_external_mark(); ?>
+			</a>
+			<details>
+				<summary class="button"><span aria-hidden="true">···</span> <?php esc_html_e( 'More actions', 'meiku-charts' ); ?></summary>
+				<div class="meiku-library-more">
+					<button type="button" class="button meiku-button-quiet" data-copy-embed disabled><?php esc_html_e( 'Copy embed code', 'meiku-charts' ); ?></button>
+					<?php if ( $view_url ) : ?>
+						<a class="button meiku-button-quiet" href="<?php echo esc_url( $view_url ); ?>"><?php esc_html_e( 'View page', 'meiku-charts' ); ?></a>
+					<?php endif; ?>
+					<?php if ( count( $places ) > 1 ) : ?>
+						<button type="button" class="button meiku-button-quiet" data-expand-places="meiku-places-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Open in all posts…', 'meiku-charts' ); ?></button>
+					<?php endif; ?>
+				</div>
+			</details>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Show the shared inventory and a detail panel chosen from the current results.
  *
  * @return void
  */
@@ -153,11 +200,12 @@ function meiku_charts_library_screen() {
 	if ( ! current_user_can( 'edit_posts' ) ) {
 		return;
 	}
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- These query parameters only change the current view.
-	$search = isset( $_GET['chart_search'] ) ? sanitize_text_field( wp_unslash( $_GET['chart_search'] ) ) : '';
-	$filter = isset( $_GET['chart_type'] ) ? sanitize_key( wp_unslash( $_GET['chart_type'] ) ) : 'all';
-	$sort   = isset( $_GET['chart_sort'] ) ? sanitize_key( wp_unslash( $_GET['chart_sort'] ) ) : 'modified';
-	$page   = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only view state.
+	$search   = isset( $_GET['chart_search'] ) ? sanitize_text_field( wp_unslash( $_GET['chart_search'] ) ) : '';
+	$filter   = isset( $_GET['chart_type'] ) ? sanitize_key( wp_unslash( $_GET['chart_type'] ) ) : 'all';
+	$sort     = isset( $_GET['chart_sort'] ) ? sanitize_key( wp_unslash( $_GET['chart_sort'] ) ) : 'modified';
+	$page     = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+	$selected = isset( $_GET['chart_item'] ) ? sanitize_key( wp_unslash( $_GET['chart_item'] ) ) : '';
 	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	$filters = array(
 		'all'   => __( 'All', 'meiku-charts' ),
@@ -169,105 +217,110 @@ function meiku_charts_library_screen() {
 	$sort    = 'title' === $sort ? 'title' : 'modified';
 	$library = meiku_charts_library_query( $search, $filter, $sort, $page );
 	$empty   = ! $library['total'] && '' === $search && 'all' === $filter;
-	if ( $library['rows'] ) {
+	$detail  = isset( $library['rows'][ $selected ] );
+	$chosen  = $detail ? $selected : array_key_first( $library['rows'] );
+	if ( $empty || $chosen ) {
 		meiku_charts_enqueue_service();
 	}
-	$base = admin_url( 'admin.php?page=meiku-charts-library' );
-	$args = array(
+	$base     = admin_url( 'admin.php?page=meiku-charts-library' );
+	$args     = array(
 		'chart_search' => rawurlencode( $search ),
 		'chart_type'   => $filter,
 		'chart_sort'   => $sort,
 	);
+	$list_url = add_query_arg( array_merge( $args, array( 'paged' => $library['page'] ) ), $base );
 	?>
-	<div class="wrap meiku-library">
-		<div class="meiku-library-heading">
-			<h1><?php esc_html_e( 'All charts', 'meiku-charts' ); ?></h1>
-			<?php if ( ! $empty ) : ?>
-				<a class="button button-primary" href="<?php echo esc_url( meiku_charts_new_url() ); ?>"><?php esc_html_e( 'Add new', 'meiku-charts' ); ?></a>
-			<?php endif; ?>
+	<div class="wrap meiku-admin meiku-library"
+	<?php
+	if ( $detail ) :
+		?>
+		data-mobile-detail<?php endif; ?>>
+		<?php meiku_charts_admin_header( 'library', $library['has_published'] ); ?>
+		<div class="meiku-screen-heading">
+			<h1 tabindex="-1"><?php esc_html_e( 'All charts', 'meiku-charts' ); ?></h1>
+			<p><?php esc_html_e( 'Find charts and tables in posts you can edit.', 'meiku-charts' ); ?></p>
 		</div>
 		<?php if ( $empty ) : ?>
-			<div class="meiku-library-empty">
-				<span class="dashicons dashicons-chart-bar meiku-library-empty-icon" aria-hidden="true"></span>
-				<h2><?php esc_html_e( 'No charts yet', 'meiku-charts' ); ?></h2>
-				<p><?php esc_html_e( 'Add a chart to a post and it will appear here after you save the post.', 'meiku-charts' ); ?></p>
-				<div class="meiku-library-empty-actions">
-					<a class="button button-primary" href="<?php echo esc_url( meiku_charts_new_url() ); ?>"><?php esc_html_e( 'Add new', 'meiku-charts' ); ?></a>
-					<a class="button" href="<?php echo esc_url( meiku_charts_new_url( true ) ); ?>"><?php esc_html_e( 'Try an example', 'meiku-charts' ); ?></a>
+			<div class="meiku-panel meiku-library-empty">
+				<div class="meiku-section">
+					<h2><?php esc_html_e( 'Create your first chart or table', 'meiku-charts' ); ?></h2>
+					<p><?php esc_html_e( 'Add a chart to a post and it will appear here after you save the post.', 'meiku-charts' ); ?></p>
+					<div class="meiku-actions">
+						<a class="button meiku-button-dark" href="<?php echo esc_url( meiku_charts_new_url( true ) ); ?>"><?php esc_html_e( 'Try an example', 'meiku-charts' ); ?></a>
+						<a class="button" href="<?php echo esc_url( meiku_charts_new_url() ); ?>"><?php esc_html_e( 'Paste an embed', 'meiku-charts' ); ?></a>
+					</div>
 				</div>
-				<?php if ( current_user_can( 'manage_options' ) ) : ?>
-					<a class="meiku-library-empty-setup" href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-settings#meiku-charts-ai' ) ); ?>"><?php esc_html_e( 'AI setup', 'meiku-charts' ); ?></a>
-				<?php endif; ?>
+				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div>
 			</div>
 		<?php else : ?>
-			<p class="description meiku-library-count">
-				<?php
-				$count = $library['counts']['all'];
-				/* translators: %d: number of distinct charts and tables. */
-				$charts = sprintf( _n( '%d chart', '%d charts', $count, 'meiku-charts' ), $count );
-				/* translators: %d: number of pages and posts using the charts. */
-				$pages = sprintf( _n( '%d page', '%d pages', $library['pages'], 'meiku-charts' ), $library['pages'] );
-				/* translators: 1: chart count text, 2: page count text. */
-				echo esc_html( sprintf( __( '%1$s on %2$s', 'meiku-charts' ), $charts, $pages ) );
-				?>
-			</p>
-			<div class="meiku-library-toolbar">
-				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="meiku-library-search">
-					<input type="hidden" name="page" value="meiku-charts-library">
-					<input type="hidden" name="chart_type" value="<?php echo esc_attr( $filter ); ?>">
-					<label for="meiku-chart-search" class="screen-reader-text"><?php esc_html_e( 'Search charts and posts', 'meiku-charts' ); ?></label>
-					<input id="meiku-chart-search" type="search" autocomplete="off" name="chart_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search charts and posts', 'meiku-charts' ); ?>">
-					<label for="meiku-chart-sort" class="screen-reader-text"><?php esc_html_e( 'Sort by', 'meiku-charts' ); ?></label>
-					<select id="meiku-chart-sort" name="chart_sort">
-						<option value="modified" <?php selected( $sort, 'modified' ); ?>><?php esc_html_e( 'Last edited', 'meiku-charts' ); ?></option>
-						<option value="title" <?php selected( $sort, 'title' ); ?>><?php esc_html_e( 'Title', 'meiku-charts' ); ?></option>
-					</select>
-					<button type="submit" class="button"><?php esc_html_e( 'Apply', 'meiku-charts' ); ?></button>
-				</form>
-				<nav class="meiku-library-filters" aria-label="<?php esc_attr_e( 'Chart type filters', 'meiku-charts' ); ?>">
-					<?php foreach ( $filters as $value => $label ) : ?>
-						<a class="button<?php echo $filter === $value ? ' button-primary' : ''; ?>" href="<?php echo esc_url( add_query_arg( array_merge( $args, array( 'chart_type' => $value ) ), $base ) ); ?>"
-							<?php if ( $filter === $value ) : ?>
-								aria-current="page"
-							<?php endif; ?>
-						><?php echo esc_html( $label . ' ' . $library['counts'][ $value ] ); ?></a>
-					<?php endforeach; ?>
-				</nav>
-			</div>
-			<?php if ( $library['rows'] ) : ?>
-				<div class="meiku-library-columns" aria-hidden="true">
-					<span><?php esc_html_e( 'Chart', 'meiku-charts' ); ?></span>
-					<span><?php esc_html_e( 'Where it appears', 'meiku-charts' ); ?></span>
-					<span><?php esc_html_e( 'Updated', 'meiku-charts' ); ?></span>
-					<span><?php esc_html_e( 'Actions', 'meiku-charts' ); ?></span>
-				</div>
-				<ul class="meiku-library-list">
-					<?php foreach ( $library['rows'] as $key => $row ) : ?>
-						<?php meiku_charts_library_row( $row, $key ); ?>
-					<?php endforeach; ?>
-				</ul>
-				<?php
-				$last = (int) ceil( $library['total'] / 20 );
-				if ( $last > 1 ) :
-					?>
-					<nav class="meiku-library-pagination" aria-label="<?php esc_attr_e( 'Chart list pages', 'meiku-charts' ); ?>">
-						<?php
-						echo wp_kses_post(
-							paginate_links(
-								array(
-									'base'    => str_replace( '99999999', '%#%', add_query_arg( array_merge( $args, array( 'paged' => 99999999 ) ), $base ) ),
-									'format'  => '',
-									'current' => $library['page'],
-									'total'   => $last,
-								)
-							)
-						);
-						?>
+			<div class="meiku-library-grid">
+				<div class="meiku-panel meiku-library-results">
+					<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="meiku-library-search">
+						<input type="hidden" name="page" value="meiku-charts-library">
+						<input type="hidden" name="chart_type" value="<?php echo esc_attr( $filter ); ?>">
+						<label for="meiku-chart-search" class="screen-reader-text"><?php esc_html_e( 'Search charts and posts', 'meiku-charts' ); ?></label>
+						<input id="meiku-chart-search" type="search" autocomplete="off" name="chart_search" value="<?php echo esc_attr( $search ); ?>" placeholder="<?php esc_attr_e( 'Search charts and posts', 'meiku-charts' ); ?>">
+						<label for="meiku-chart-sort" class="screen-reader-text"><?php esc_html_e( 'Sort by', 'meiku-charts' ); ?></label>
+						<select id="meiku-chart-sort" name="chart_sort">
+							<option value="modified" <?php selected( $sort, 'modified' ); ?>><?php esc_html_e( 'Last edited', 'meiku-charts' ); ?></option>
+							<option value="title" <?php selected( $sort, 'title' ); ?>><?php esc_html_e( 'Title', 'meiku-charts' ); ?></option>
+						</select>
+						<button type="submit" class="button"><?php esc_html_e( 'Apply', 'meiku-charts' ); ?></button>
+					</form>
+					<nav class="meiku-library-filters" aria-label="<?php esc_attr_e( 'Chart type filters', 'meiku-charts' ); ?>">
+						<?php foreach ( $filters as $value => $label ) : ?>
+							<a class="button" href="<?php echo esc_url( add_query_arg( array_merge( $args, array( 'chart_type' => $value ) ), $base ) ); ?>"
+								<?php
+								if ( $filter === $value ) :
+									?>
+									aria-current="page"<?php endif; ?>>
+								<?php echo esc_html( $label ); ?><span class="screen-reader-text"> <?php echo esc_html( number_format_i18n( $library['counts'][ $value ] ) ); ?></span>
+							</a>
+						<?php endforeach; ?>
 					</nav>
+					<?php if ( $chosen ) : ?>
+						<p class="meiku-library-count">
+							<?php
+							$count = $library['total'];
+							/* translators: %s: localized number of charts and tables in the current results. */
+							echo esc_html( sprintf( _n( '%s item', '%s items', $count, 'meiku-charts' ), number_format_i18n( $count ) ) );
+							?>
+						</p>
+						<ul class="meiku-library-list">
+							<?php foreach ( $library['rows'] as $key => $row ) : ?>
+								<?php meiku_charts_library_row( $row, $key, add_query_arg( 'chart_item', $key, $list_url ), $key === $chosen ); ?>
+							<?php endforeach; ?>
+						</ul>
+						<?php
+						$last = (int) ceil( $library['total'] / 20 );
+						if ( $last > 1 ) :
+							?>
+							<nav class="meiku-library-pagination" aria-label="<?php esc_attr_e( 'Chart list pages', 'meiku-charts' ); ?>">
+								<?php
+								echo wp_kses_post(
+									paginate_links(
+										array(
+											'base'    => str_replace( '99999999', '%#%', add_query_arg( array_merge( $args, array( 'paged' => 99999999 ) ), $base ) ),
+											'format'  => '',
+											'current' => $library['page'],
+											'total'   => $last,
+										)
+									)
+								);
+								?>
+							</nav>
+						<?php endif; ?>
+					<?php else : ?>
+						<div class="meiku-section">
+							<h2><?php esc_html_e( 'No charts match your search and filters.', 'meiku-charts' ); ?></h2>
+							<div class="meiku-actions"><a class="button" href="<?php echo esc_url( $base ); ?>"><?php esc_html_e( 'Clear filters', 'meiku-charts' ); ?></a></div>
+						</div>
+					<?php endif; ?>
+				</div>
+				<?php if ( $chosen ) : ?>
+					<?php meiku_charts_library_detail( $library['rows'][ $chosen ], $chosen, $list_url . '#meiku-item-' . $chosen ); ?>
 				<?php endif; ?>
-			<?php else : ?>
-				<p><?php esc_html_e( 'No charts match your search and filters.', 'meiku-charts' ); ?></p>
-			<?php endif; ?>
+			</div>
 		<?php endif; ?>
 		<p role="status" class="screen-reader-text" data-library-status></p>
 	</div>

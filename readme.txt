@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,7 +55,7 @@ Your assistant can also add charts to WordPress itself:
 2. Connect your assistant to WordPress with an account that can edit the post.
 3. Ask it to add charts to a post and say where. Review before publishing.
 
-Other AI apps can use https://meikucharts.com/mcp. Settings has setup status and prompts to copy. AI access depends on your provider. Adapter guide: https://learn.wordpress.org/lesson/the-mcp-adapter/
+Other AI apps can use https://meikucharts.com/mcp. Meiku Charts → Connections has setup status and prompts to copy. AI access depends on your provider. Adapter guide: https://learn.wordpress.org/lesson/the-mcp-adapter/
 
 = Read and update charts with AI =
 
@@ -209,6 +209,8 @@ on pages with charts, in the block editor, and in library results.
 Service terms: https://meikucharts.com/terms
 Privacy policy: https://meikucharts.com/privacy
 
+The plugin bundles Inter Variable for its own admin controls under the SIL Open Font License 1.1. License: https://rsms.me/inter/#license (the full text is in fonts/OFL.txt).
+
 == Screenshots ==
 
 1. Paste your data and give readers a chart that moves.
@@ -224,11 +226,17 @@ Privacy policy: https://meikucharts.com/privacy
 11. Let your chart follow the page into dark mode.
 12. Read a table as compact cards on a phone.
 13. Convert a Custom HTML embed into a Meiku Chart block.
-14. Choose chat and paste or direct WordPress editing, check setup, and copy a prompt with a result preview.
-15. All charts shows live previews and where each chart or table is used.
-16. On a phone, each chart has a card with its preview, locations, and edit actions.
+14. Connections brings together AI setup, Google Sheets guidance and a sample credit preview.
+15. Find charts and tables on the left, then preview the one you choose and open its post or Maker.
+16. On a phone, open a chart or table for a full preview and return to the same list.
 
 == Changelog ==
+
+= 1.2.0 =
+* Browse charts and tables beside a live preview in the redesigned library.
+* Check AI setup, explore Google Sheets options, and preview credits on Connections.
+* Preview a replacement before it changes your block, or open the original in its Maker.
+* Copy embed code with its site key and fallback table when present.
 
 = 1.1.2 =
 * Open a chart or table in its Meiku Charts maker from the block sidebar, or connect Claude or ChatGPT to edit it.

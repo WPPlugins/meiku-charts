@@ -23,9 +23,6 @@
 	margin: 0;
 	line-height: 1.5;
 }
-.meiku-charts-inspector__maker {
-	margin: 0 0 8px;
-}
 .meiku-charts-paste textarea {
 	box-sizing: border-box;
 	padding: 16px;
@@ -73,4 +70,75 @@
 .wp-block-meiku-charts-chart.is-selected .meiku-charts-preview {
 	outline: 1px solid var(--wp-admin-theme-color, #3858e9);
 	outline-offset: 3px;
+}
+
+.meiku-charts-block-actions,
+.meiku-charts-replacement {
+	box-sizing: border-box;
+	margin-block-end: 12px;
+	padding: 8px 10px;
+	border: 1px solid #e1e1de;
+	border-radius: 10px;
+	background: #fafaf8;
+	color: #171716;
+}
+.meiku-charts-block-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.wp-block-meiku-charts-chart .meiku-charts-block-actions .components-button,
+.wp-block-meiku-charts-chart .meiku-charts-paste__actions .components-button,
+.wp-block-meiku-charts-chart .meiku-charts-paste__links .components-button {
+	min-height: 44px;
+	height: auto;
+	white-space: normal;
+	text-align: start;
+}
+.wp-block-meiku-charts-chart :is(.meiku-charts-block-actions, .meiku-charts-paste__actions, .meiku-charts-paste__links) .is-secondary {
+	padding-inline: 12px;
+	border: 1px solid #d5d5d1;
+	border-radius: 7px;
+	box-shadow: none;
+	background: #fff;
+	color: #171716;
+}
+.wp-block-meiku-charts-chart :is(.meiku-charts-block-actions, .meiku-charts-paste__actions, .meiku-charts-paste__links) .is-secondary:hover {
+	border-color: #898986;
+	background: #f0f0ec;
+	color: #171716;
+}
+.wp-block-meiku-charts-chart .meiku-charts-paste__actions .is-tertiary {
+	color: #171716;
+}
+.wp-block-meiku-charts-chart :is(.meiku-charts-block-actions, .meiku-charts-paste__actions, .meiku-charts-paste__links) .components-button:focus-visible {
+	outline: 2px solid #171716;
+	outline-offset: 2px;
+}
+.wp-block-meiku-charts-chart .meiku-charts-primary:not(:disabled) {
+	border-radius: 7px;
+	background: #be3037;
+	color: #fff;
+}
+.wp-block-meiku-charts-chart .meiku-charts-primary:not(:disabled):hover {
+	background: #a5232a;
+}
+.meiku-charts-maker { gap: 8px; }
+.meiku-charts-maker img { flex-shrink: 0; }
+.meiku-charts-maker-note { margin: 0; font-size: 13px; }
+.meiku-charts-replacement > p {
+	margin: 4px 0 0;
+	font-size: 14px;
+	line-height: 1.5;
+}
+.meiku-charts-replacement > .meiku-charts-preview {
+	margin-block-start: 14px;
+}
+
+.wp-block-meiku-charts-chart :is(.meiku-charts-block-actions, .meiku-charts-paste, .meiku-charts-replacement)
+	:is(.components-button, textarea, .components-base-control__label, .components-base-control__help),
+.meiku-charts-html > .components-button,
+.meiku-charts-html-preview > .components-button {
+	font-family: "Meiku Inter", system-ui, sans-serif;
 }

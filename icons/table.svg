@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Live table</title>
+<rect x="2" y="3" width="20" height="18" rx="1.6" fill="#B4B9CD"/>
+<rect x="3.5" y="4.5" width="17" height="15" rx="0.6" fill="#F5F7FC"/>
+<rect x="3.5" y="4.5" width="17" height="4" rx="0.5" fill="#5DA7EC"/>
+<path d="M9 9L9 19" fill="none" stroke="#B4B9CD" stroke-width="1" stroke-linecap="round"/>
+<path d="M4 13H20" fill="none" stroke="#E3E6F0" stroke-width="1" stroke-linecap="round"/>
+<path d="M4 17H20" fill="none" stroke="#E3E6F0" stroke-width="1" stroke-linecap="round"/>
+<rect x="11" y="10" width="7" height="1.7" rx="0.4" fill="#59C8A5"/>
+<rect x="11" y="14" width="5" height="1.7" rx="0.4" fill="#EC718F"/>
+</svg>

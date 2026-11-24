@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Library</title>
+<path d="M2 7V4H10L13 7H22V21H2Z" fill="#59C8A5"/>
+<path d="M2 9H22V21H2Z" fill="#DDF3EA"/>
+<rect x="6" y="14" width="3" height="5" rx="0.4" fill="#5DA7EC"/>
+<rect x="11" y="11" width="3" height="8" rx="0.4" fill="#EC718F"/>
+<rect x="16" y="13" width="3" height="6" rx="0.4" fill="#F1CD79"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Donut</title>
+<g transform="translate(-2 -2) scale(.291667)">
+<path d="M48,16A32 32 0 0 1 72.869,68.138L62.766,59.957A19 19 0 0 0 48,29Z" fill="#5DA7EC"/>
+<path d="M71.403,69.824A32 32 0 0 1 29.646,74.213L37.102,63.564A19 19 0 0 0 61.896,60.958Z" fill="#59C8A5"/>
+<path d="M27.862,72.869A32 32 0 0 1 20.012,32.486L31.382,38.789A19 19 0 0 0 36.043,62.766Z" fill="#EC718F"/>
+<path d="M21.163,30.572A32 32 0 0 1 45.768,16.078L46.675,29.046A19 19 0 0 0 32.065,37.652Z" fill="#F1CD79"/>
+<circle cx="48" cy="48" r="14" fill="none" stroke="#E3E6F0" stroke-width="4"/>
+</g>
+</svg>

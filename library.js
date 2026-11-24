@@ -2,8 +2,20 @@
 	'use strict';
 
 	const root = document.querySelector( '.meiku-library' );
+	if ( ! root ) {
+		return;
+	}
 	const { __ } = wp.i18n;
 	const previews = root.querySelectorAll( '[data-chart-spec]' );
+
+	root.querySelectorAll( '[data-maker-link]' ).forEach( ( link ) => {
+		const preview = link.closest( '.meiku-library-detail' ).querySelector( '[data-chart-spec]' );
+		const { href } = window.meikuChartsPaste.makerLink( preview.dataset.chartSpec );
+		if ( href ) {
+			link.href = href;
+			link.hidden = false;
+		}
+	} );
 
 	function chartMarkup( preview ) {
 		const chart = document.createElement( 'live-chart' );
@@ -53,14 +65,19 @@
 		return copyWithField( text );
 	}
 
+	const anchor = window.location.hash.slice( 1 );
+	if ( anchor.startsWith( 'meiku-item-' ) ) {
+		document.getElementById( anchor )?.focus();
+	} else if ( root.hasAttribute( 'data-mobile-detail' ) ) {
+		root.querySelector( '#meiku-preview-title' )?.focus();
+	}
+
 	if ( previews.length && typeof IntersectionObserver !== 'undefined' ) {
 		const observer = new IntersectionObserver( function( entries ) {
 			for ( const { target, isIntersecting } of entries ) {
-				const chart = target.querySelector( 'live-chart' );
-				if ( isIntersecting && ! chart ) {
+				if ( isIntersecting ) {
 					target.append( chartMarkup( target ) );
-				} else if ( ! isIntersecting && chart ) {
-					chart.remove();
+					observer.unobserve( target );
 				}
 			}
 		} );
@@ -79,9 +96,10 @@
 	const status = root.querySelector( '[data-library-status]' );
 	root.querySelectorAll( '[data-copy-embed]' ).forEach( ( button ) => {
 		button.addEventListener( 'click', async function() {
-			const preview = button.closest( '.meiku-library-row' ).querySelector( '[data-chart-spec]' );
+			const preview = button.closest( '.meiku-library-detail' ).querySelector( '[data-chart-spec]' );
 			status.textContent = '';
-			const copied = await copyText( chartMarkup( preview ).outerHTML );
+			const embed = JSON.parse( preview.dataset.chartEmbed || 'null' );
+			const copied = typeof embed === 'string' && await copyText( embed );
 			button.textContent = copied ? __( 'Copied', 'meiku-charts' ) : __( 'Copy failed', 'meiku-charts' );
 			status.textContent = copied ? __( 'Embed code copied.', 'meiku-charts' ) : __( 'Could not copy the embed code.', 'meiku-charts' );
 		} );
@@ -100,6 +118,8 @@
 	root.addEventListener( 'keydown', function( event ) {
 		const menu = event.target.closest( '.meiku-library-actions details[open]' );
 		if ( menu && event.key === 'Escape' ) {
+			event.preventDefault();
+			event.stopPropagation();
 			menu.open = false;
 			menu.querySelector( 'summary' ).focus();
 		}

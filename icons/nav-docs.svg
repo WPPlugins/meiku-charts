@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Docs</title>
+<path d="M5 3H15L20 8V21H5Z" fill="#5DA7EC"/>
+<path d="M15 3V8H20Z" fill="#F1CD79"/>
+<path d="M8 11H16" fill="none" stroke="#F5F7FC" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M8 15H16" fill="none" stroke="#F5F7FC" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M8 18H13" fill="none" stroke="#F5F7FC" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

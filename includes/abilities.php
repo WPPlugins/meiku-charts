@@ -151,7 +151,7 @@ function meiku_charts_ability_add_permission( $input ) {
  */
 function meiku_charts_ability_paste_error( $error ) {
 	$messages = array(
-		'link'      => __( 'This is a link to Meiku Charts. Open it, press Export → Copy embed, and paste the code here.', 'meiku-charts' ),
+		'link'      => __( 'This is a link to Meiku Charts. Open it, choose Export, then Copy embed, and paste the code here.', 'meiku-charts' ),
 		'none'      => __( 'No chart found. Paste the embed code from Meiku Charts, an AI answer with it, or chart JSON.', 'meiku-charts' ),
 		'too-large' => __( 'This chart is too large for one block (512 KB max).', 'meiku-charts' ),
 	);

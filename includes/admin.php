@@ -33,10 +33,8 @@ function meiku_charts_admin_menu() {
 	add_menu_page( __( 'Meiku Charts', 'meiku-charts' ), __( 'Meiku Charts', 'meiku-charts' ), 'edit_posts', 'meiku-charts-library', 'meiku_charts_library_screen', $icon );
 	add_submenu_page( 'meiku-charts-library', __( 'All charts', 'meiku-charts' ), __( 'All charts', 'meiku-charts' ), 'edit_posts', 'meiku-charts-library', 'meiku_charts_library_screen' );
 	$add = add_submenu_page( 'meiku-charts-library', __( 'Add new', 'meiku-charts' ), __( 'Add new', 'meiku-charts' ), 'edit_posts', 'meiku-charts-new', '__return_null' );
-	add_submenu_page( 'meiku-charts-library', __( 'Meiku Charts Settings', 'meiku-charts' ), __( 'Settings', 'meiku-charts' ), 'manage_options', 'meiku-charts-settings', 'meiku_charts_settings_page' );
-	// Core must register the old page before it can dispatch its load hook.
-	$legacy = add_options_page( __( 'Meiku Charts', 'meiku-charts' ), __( 'Meiku Charts', 'meiku-charts' ), 'manage_options', 'meiku-charts', '__return_null' );
-	remove_submenu_page( 'options-general.php', 'meiku-charts' );
+	add_submenu_page( 'meiku-charts-library', __( 'Connections', 'meiku-charts' ), __( 'Connections', 'meiku-charts' ), 'manage_options', 'meiku-charts-connections', 'meiku_charts_connections_screen' );
+	add_submenu_page( 'meiku-charts-library', __( 'Help', 'meiku-charts' ), __( 'Help', 'meiku-charts' ), 'edit_posts', 'meiku-charts-help', 'meiku_charts_help_screen' );
 	if ( $add ) {
 		add_action(
 			'load-' . $add,
@@ -46,32 +44,49 @@ function meiku_charts_admin_menu() {
 			}
 		);
 	}
-	if ( $legacy ) {
-		add_action(
-			'load-' . $legacy,
-			static function () {
-				wp_safe_redirect( admin_url( 'admin.php?page=meiku-charts-settings' ) );
-				exit;
-			}
-		);
-	}
 }
 add_action( 'admin_menu', 'meiku_charts_admin_menu' );
 
-/** Load settings and library assets only on the matching plugin screen.
+/**
+ * Forward both historical settings routes to the connections screen.
+ *
+ * @return void
+ */
+function meiku_charts_redirect_settings() {
+	global $pagenow;
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Legacy read-only navigation.
+	$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+	if ( ( 'admin.php' === $pagenow && 'meiku-charts-settings' === $page ) ||
+		( 'options-general.php' === $pagenow && 'meiku-charts' === $page ) ) {
+		wp_safe_redirect( admin_url( 'admin.php?page=meiku-charts-connections' ) );
+		exit;
+	}
+}
+// The menu's capability check runs before admin_init on historical page slugs.
+add_action( 'admin_menu', 'meiku_charts_redirect_settings', 1 );
+
+/**
+ * Load assets on Meiku's screens only.
  *
  * @param string $hook Current admin page.
  * @return void
  */
 function meiku_charts_admin_style( $hook ) {
-	$file = dirname( __DIR__ ) . '/meiku-charts.php';
+	$screens = array( 'toplevel_page_meiku-charts-library', 'meiku-charts_page_meiku-charts-connections', 'meiku-charts_page_meiku-charts-help' );
+	if ( ! in_array( $hook, $screens, true ) ) {
+		return;
+	}
+	$file          = dirname( __DIR__ ) . '/meiku-charts.php';
+	$asset_version = '1.2.0-2';
+	wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array( 'meiku-charts-font' ), $asset_version );
+	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
 	if ( 'toplevel_page_meiku-charts-library' === $hook ) {
-		wp_enqueue_style( 'meiku-charts-library', plugins_url( 'library.css', $file ), array(), '1.1.2' );
-		wp_enqueue_script( 'meiku-charts-library', plugins_url( 'library.js', $file ), array( 'wp-i18n' ), '1.1.2', true );
+		wp_enqueue_style( 'meiku-charts-library', plugins_url( 'library.css', $file ), array( 'meiku-charts-admin' ), $asset_version );
+		wp_enqueue_script( 'meiku-charts-library', plugins_url( 'library.js', $file ), array( 'meiku-charts-paste', 'wp-i18n' ), '1.2.0', true );
 		wp_set_script_translations( 'meiku-charts-library', 'meiku-charts' );
-	} elseif ( 'meiku-charts_page_meiku-charts-settings' === $hook ) {
-		wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array(), '1.1.2' );
-		wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), '1.1.2', true );
 	}
 }
 add_action( 'admin_enqueue_scripts', 'meiku_charts_admin_style' );
@@ -183,145 +198,6 @@ function meiku_charts_prompt_preview( $kind ) {
 			<?php endif; ?>
 		<?php endif; ?>
 	</svg>
-	<?php
-}
-
-/** Explain the chat and direct WordPress paths with current site status.
- *
- * @return void
- */
-function meiku_charts_ai_help() {
-	$abilities = function_exists( 'wp_register_ability' );
-	$adapter   = meiku_charts_adapter_status();
-	$ready     = $abilities && 'active' === $adapter;
-	?>
-	<section id="meiku-charts-ai" class="card meiku-charts-settings__ai" aria-labelledby="meiku-charts-ai-title"
-		data-abilities-available="<?php echo $abilities ? 'true' : 'false'; ?>" data-adapter-status="<?php echo esc_attr( $adapter ); ?>"
-		data-copy-label="<?php echo esc_attr( __( 'Copy', 'meiku-charts' ) ); ?>" data-copied-label="<?php echo esc_attr( __( 'Copied', 'meiku-charts' ) ); ?>"
-		data-copy-success="<?php echo esc_attr( __( 'Copied to clipboard.', 'meiku-charts' ) ); ?>"
-		data-copy-error="<?php echo esc_attr( __( 'Could not copy. Select the text and copy it manually.', 'meiku-charts' ) ); ?>">
-		<h2 id="meiku-charts-ai-title"><?php esc_html_e( 'Use with your AI assistant', 'meiku-charts' ); ?></h2>
-		<p class="meiku-charts-settings__intro"><?php esc_html_e( 'Choose whether you want to paste charts yourself or let your assistant add them to a post.', 'meiku-charts' ); ?></p>
-		<div class="meiku-charts-settings__ai-grid">
-			<section class="meiku-charts-ai-route" aria-labelledby="meiku-charts-chat-title">
-				<p class="meiku-charts-ai-route__label"><span class="dashicons dashicons-format-chat" aria-hidden="true"></span><?php esc_html_e( 'Meiku Charts connection', 'meiku-charts' ); ?></p>
-				<h3 id="meiku-charts-chat-title"><?php esc_html_e( 'Create in chat, then paste', 'meiku-charts' ); ?></h3>
-				<ol class="ol-default">
-					<li><?php esc_html_e( 'In ChatGPT or Claude, find Meiku Charts in Apps or Connectors and connect it.', 'meiku-charts' ); ?></li>
-					<li><?php esc_html_e( 'Ask for a chart or table and its embed code. Try a prompt below.', 'meiku-charts' ); ?></li>
-					<li><?php esc_html_e( 'Paste the answer into a Meiku Chart block and check the preview.', 'meiku-charts' ); ?></li>
-				</ol>
-				<p><a href="https://meikucharts.com/docs/mcp"><?php esc_html_e( 'Meiku Charts connection guide', 'meiku-charts' ); ?></a></p>
-				<?php meiku_charts_copy_item( 'meiku-charts-mcp-address', __( 'MCP address for other AI apps', 'meiku-charts' ), 'https://meikucharts.com/mcp', __( 'Copy MCP address', 'meiku-charts' ), true ); ?>
-			</section>
-			<section class="meiku-charts-ai-route" aria-labelledby="meiku-charts-wordpress-title">
-				<p class="meiku-charts-ai-route__label"><span class="dashicons dashicons-admin-site-alt3" aria-hidden="true"></span><?php esc_html_e( 'Meiku Charts and WordPress connections', 'meiku-charts' ); ?></p>
-				<h3 id="meiku-charts-wordpress-title"><?php esc_html_e( 'Let your assistant edit posts', 'meiku-charts' ); ?></h3>
-				<ol class="ol-default">
-					<li><?php esc_html_e( 'Connect Meiku Charts in your AI app first.', 'meiku-charts' ); ?></li>
-					<li><a href="https://github.com/WordPress/mcp-adapter/releases/latest"><?php esc_html_e( 'Download the official MCP Adapter', 'meiku-charts' ); ?></a>. <?php esc_html_e( 'In Plugins → Add New Plugin, upload the ZIP and activate it.', 'meiku-charts' ); ?></li>
-					<li><a href="https://learn.wordpress.org/lesson/the-mcp-adapter/"><?php esc_html_e( 'Follow the WordPress setup guide', 'meiku-charts' ); ?></a> <?php esc_html_e( 'to connect your AI app to this site.', 'meiku-charts' ); ?></li>
-				</ol>
-				<p><?php esc_html_e( 'On WordPress.com, use its official connector instead. Check whether it offers the Meiku Charts actions before trying the prompts below.', 'meiku-charts' ); ?> <a href="https://wordpress.com/support/mcp/"><?php esc_html_e( 'WordPress.com setup guide', 'meiku-charts' ); ?></a></p>
-				<div class="meiku-charts-connection <?php echo $ready ? 'is-ready' : 'needs-setup'; ?>">
-					<p class="meiku-charts-connection__title">
-						<span class="dashicons <?php echo $ready ? 'dashicons-yes-alt' : 'dashicons-admin-plugins'; ?>" aria-hidden="true"></span>
-						<strong><?php echo esc_html( $ready ? __( 'Ready', 'meiku-charts' ) : __( 'Finish WordPress setup', 'meiku-charts' ) ); ?></strong>
-					</p>
-				<dl class="meiku-charts-settings__status">
-					<div>
-						<dt><?php esc_html_e( 'Abilities API', 'meiku-charts' ); ?></dt>
-						<dd><?php echo esc_html( $abilities ? __( 'Ready for chart actions.', 'meiku-charts' ) : __( 'Update WordPress to 6.9 or later.', 'meiku-charts' ) ); ?></dd>
-					</div>
-					<div>
-						<dt><?php esc_html_e( 'MCP Adapter', 'meiku-charts' ); ?></dt>
-						<dd>
-							<?php if ( 'active' === $adapter ) : ?>
-								<?php esc_html_e( 'Active. Connect your AI app to this site.', 'meiku-charts' ); ?>
-							<?php elseif ( 'inactive' === $adapter ) : ?>
-								<a href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Installed. Open Plugins to activate it.', 'meiku-charts' ); ?></a>
-							<?php else : ?>
-								<?php esc_html_e( 'Not installed. See step 2 above.', 'meiku-charts' ); ?>
-							<?php endif; ?>
-						</dd>
-					</div>
-				</dl>
-					<?php if ( 'missing' === $adapter ) : ?>
-						<a class="button button-primary" href="https://github.com/WordPress/mcp-adapter/releases/latest"><?php esc_html_e( 'Install MCP Adapter', 'meiku-charts' ); ?></a>
-					<?php elseif ( 'inactive' === $adapter ) : ?>
-						<a class="button button-primary" href="<?php echo esc_url( admin_url( 'plugins.php' ) ); ?>"><?php esc_html_e( 'Activate MCP Adapter', 'meiku-charts' ); ?></a>
-					<?php elseif ( ! $abilities ) : ?>
-						<a class="button button-primary" href="<?php echo esc_url( admin_url( 'update-core.php' ) ); ?>"><?php esc_html_e( 'Update WordPress', 'meiku-charts' ); ?></a>
-					<?php endif; ?>
-				</div>
-				<p><?php esc_html_e( 'Your assistant uses your editing permissions. Review the post before publishing.', 'meiku-charts' ); ?></p>
-			</section>
-		</div>
-		<div class="meiku-charts-settings__prompts">
-			<h3><?php esc_html_e( 'Prompts to try', 'meiku-charts' ); ?></h3>
-			<h4><?php esc_html_e( 'Create in chat', 'meiku-charts' ); ?></h4>
-			<div class="meiku-charts-prompt-grid">
-				<?php
-				meiku_charts_copy_item( 'meiku-charts-chart-prompt', __( 'Chart', 'meiku-charts' ), __( 'Using Meiku Charts, make a chart for my article from this data. Give me the embed code.', 'meiku-charts' ), __( 'Copy chart prompt', 'meiku-charts' ), false, __( 'A column chart of monthly sales', 'meiku-charts' ), 'dashicons-chart-bar' );
-				meiku_charts_copy_item( 'meiku-charts-table-prompt', __( 'Live table', 'meiku-charts' ), __( 'Using Meiku Charts, turn this data into a live table for my article. Give me the embed code.', 'meiku-charts' ), __( 'Copy table prompt', 'meiku-charts' ), false, __( 'A sortable table of products and stock', 'meiku-charts' ), 'dashicons-editor-table' );
-				?>
-			</div>
-			<h4><?php esc_html_e( 'Work in WordPress', 'meiku-charts' ); ?></h4>
-			<div class="meiku-charts-prompt-grid meiku-charts-prompt-grid--wordpress">
-				<?php
-				meiku_charts_copy_item( 'meiku-charts-wordpress-prompt', __( 'Add directly to WordPress', 'meiku-charts' ), __( 'Using Meiku Charts and my WordPress connection, add a chart to my post. Ask me which post and where to place it.', 'meiku-charts' ), __( 'Copy WordPress prompt', 'meiku-charts' ), false, __( 'A chart below the revenue paragraph', 'meiku-charts' ), 'dashicons-insert' );
-				meiku_charts_copy_item( 'meiku-charts-find-prompt', __( 'Find charts in a post', 'meiku-charts' ), __( 'Which Meiku Charts are in my WordPress post? Ask me which post, then show each chart title, type, and location.', 'meiku-charts' ), __( 'Copy find charts prompt', 'meiku-charts' ), false, __( 'Two charts and where to find them', 'meiku-charts' ), 'dashicons-search' );
-				meiku_charts_copy_item( 'meiku-charts-update-prompt', __( 'Update a chart', 'meiku-charts' ), __( 'Update the revenue chart in my WordPress post with these numbers. Ask me which post, then find and replace the chart in its current place.', 'meiku-charts' ), __( 'Copy update chart prompt', 'meiku-charts' ), false, __( 'New numbers in the existing revenue chart', 'meiku-charts' ), 'dashicons-update' );
-				?>
-			</div>
-		</div>
-		<p class="meiku-charts-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
-	</section>
-	<?php
-}
-
-/** Show setup help without a form or database settings.
- *
- * @return void
- */
-function meiku_charts_settings_page() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		return;
-	}
-	?>
-	<div class="wrap meiku-charts-settings">
-		<h1><?php esc_html_e( 'Meiku Charts', 'meiku-charts' ); ?></h1>
-		<p><?php esc_html_e( 'Add animated charts and live tables to posts and pages.', 'meiku-charts' ); ?></p>
-		<?php meiku_charts_ai_help(); ?>
-		<div class="meiku-charts-settings__grid">
-			<section class="card" aria-labelledby="meiku-charts-setup">
-				<h2 id="meiku-charts-setup"><?php esc_html_e( 'Add a chart', 'meiku-charts' ); ?></h2>
-				<ol class="ol-default">
-					<li><?php esc_html_e( 'Insert a Meiku Chart block in a post or page.', 'meiku-charts' ); ?></li>
-					<li><?php esc_html_e( 'Paste embed code or an AI answer, drop a file, or choose an example.', 'meiku-charts' ); ?></li>
-					<li><?php esc_html_e( 'Preview your chart, then publish when you are ready.', 'meiku-charts' ); ?></li>
-				</ol>
-				<p class="meiku-charts-settings__actions">
-					<a class="button button-secondary" href="https://meikucharts.com/chart-maker" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create a chart', 'meiku-charts' ); ?> ↗</a>
-					<a class="button button-secondary" href="https://meikucharts.com/table-maker" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Create a table', 'meiku-charts' ); ?> ↗</a>
-					<a href="https://meikucharts.com/docs" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Documentation', 'meiku-charts' ); ?></a>
-				</p>
-				<p><?php esc_html_e( 'In the classic editor or a page builder, place the embed code or JSON inside [meiku_chart]…[/meiku_chart].', 'meiku-charts' ); ?></p>
-			</section>
-			<section class="card" aria-labelledby="meiku-charts-plans">
-				<h2 id="meiku-charts-plans"><?php esc_html_e( 'Free and Pro', 'meiku-charts' ); ?></h2>
-				<p><?php esc_html_e( 'Free charts show a small Meiku Charts credit.', 'meiku-charts' ); ?></p>
-				<p><?php esc_html_e( 'Pro removes the credit across your site. There is nothing to enter in this plugin.', 'meiku-charts' ); ?></p>
-				<p><a href="https://meikucharts.com/pricing" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Compare plans', 'meiku-charts' ); ?></a></p>
-			</section>
-		</div>
-		<?php do_action( 'meiku_charts_settings_after_setup' ); ?>
-		<details class="card meiku-charts-settings__services">
-			<summary><h2><?php esc_html_e( 'External services', 'meiku-charts' ); ?></h2></summary>
-			<p><?php esc_html_e( 'Review browser requests, data handling, and local storage.', 'meiku-charts' ); ?></p>
-			<?php echo wp_kses_post( meiku_charts_external_services() ); ?>
-		</details>
-	</div>
 	<?php
 }
 
