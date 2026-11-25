@@ -9,11 +9,25 @@
 	let observer;
 
 	function chartMarkup( preview ) {
-		const chart = document.createElement( 'live-chart' );
-		const data = document.createElement( 'script' );
-		data.type = 'application/json';
-		data.textContent = preview.dataset.chartSpec;
-		chart.append( data );
+		// Preview the same server-validated element as Copy embed, including its site key and fallback table.
+		const template = document.createElement( 'template' );
+		template.innerHTML = JSON.parse( preview.dataset.chartEmbed );
+		const chart = template.content.firstElementChild;
+		chart.addEventListener( 'meiku-live-update', ( event ) => {
+			const at = event.detail.updatedAt;
+			const date = new Date( at );
+			if ( ! Number.isSafeInteger( at ) || at <= 0 || ! Number.isFinite( date.getTime() ) ) {
+				return;
+			}
+			for ( const time of root.querySelectorAll( '[data-meiku-live-time]' ) ) {
+				if ( time.dataset.meikuLiveTime === chart.getAttribute( 'src' ) && at >= Number( time.dataset.at ) ) {
+					time.hidden = false;
+					time.dataset.at = String( at );
+					time.dateTime = date.toISOString();
+					time.textContent = ' · ' + date.toLocaleString( document.documentElement.lang || undefined );
+				}
+			}
+		} );
 		return chart;
 	}
 

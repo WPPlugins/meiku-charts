@@ -444,6 +444,10 @@ function meiku_charts_register_chart_updates() {
 		),
 	);
 	$write        = $placement + array(
+		'confirm_disconnect' => array(
+			'type'        => 'boolean',
+			'description' => __( 'Set this only after the user confirms disconnecting this live chart.', 'meiku-charts' ),
+		),
 		'revision' => array(
 			'type'        => 'string',
 			'pattern'     => '^[a-f0-9]{64}$',
@@ -499,7 +503,7 @@ function meiku_charts_register_chart_updates() {
 				'input_schema'        => array(
 					'type'                 => 'object',
 					'properties'           => $input,
-					'required'             => array_keys( $input ),
+					'required'             => array_values( array_diff( array_keys( $input ), array( 'confirm_disconnect' ) ) ),
 					'additionalProperties' => false,
 				),
 				'output_schema'       => array(
@@ -810,7 +814,7 @@ function meiku_charts_ability_shortcode_markup( $charts ) {
 		$license  = $chart['license'];
 		$spec     = str_replace( "\xc2\xa0", '\u00a0', $chart['spec'] );
 		$fallback = strlen( $chart['fallback'] ) <= 512 * 1024 ? wp_kses_post( $chart['fallback'] ) : '';
-		$body    .= '<live-chart' . ( '' !== $license ? ' license="' . esc_attr( $license ) . '"' : '' ) . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
+		$body    .= '<live-chart' . meiku_charts_live_markup( $chart ) . ( '' !== $license ? ' license="' . esc_attr( $license ) . '"' : '' ) . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
 	}
 	$body = htmlspecialchars( $body, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	return '[meiku_chart]' . str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $body ) . '[/meiku_chart]';
@@ -900,6 +904,10 @@ function meiku_charts_ability_replace_chart( $input ) {
 	if ( 1 !== count( $replacement ) ) {
 		return new WP_Error( 'meiku_charts_one_replacement', __( 'Paste exactly one chart to replace this placement. Nothing was changed.', 'meiku-charts' ) );
 	}
+	$live = meiku_charts_live_fields( $occurrence['attributes'] );
+	if ( $live && $live['src'] !== ( $replacement[0]['attrs']['src'] ?? '' ) && true !== ( $input['confirm_disconnect'] ?? false ) ) {
+		return new WP_Error( 'meiku_confirm_disconnect', __( 'This will stop live updates for this chart', 'meiku-charts' ) );
+	}
 	$before = serialize_blocks( $blocks );
 	$path   = $occurrence['path'];
 	$block  = &$blocks[ array_shift( $path ) ];
@@ -935,7 +943,8 @@ function meiku_charts_ability_replace_chart( $input ) {
 			);
 		}
 	} else {
-		$next    = array_replace( $block['attrs'], $attributes );
+		$removed = array_diff_key( array_flip( array( 'src', 'data-live-version', 'data-live-at' ) ), $attributes );
+		$next    = array_replace( array_diff_key( $block['attrs'], $removed ), $attributes );
 		$changed = $block['attrs'] !== $next;
 		if ( $changed ) {
 			$block['attrs'] = $next;
@@ -1022,13 +1031,18 @@ function meiku_charts_ability_html_markup( $attributes, $opening ) {
 	$host = new WP_HTML_Tag_Processor( $opening );
 	$host->next_tag();
 	$host->remove_attribute( 'spec' );
+	foreach ( array( 'src', 'data-live-version', 'data-live-at' ) as $name ) {
+		$host->remove_attribute( $name );
+	}
 	$host->remove_attribute( 'license' );
 	if ( preg_match( '/^mk_[a-z2-7]{24}$/D', $attributes['license'] ) ) {
 		$host->set_attribute( 'license', $attributes['license'] );
 	}
 	$fallback = strlen( $attributes['fallback'] ) <= 512 * 1024 ? wp_kses_post( $attributes['fallback'] ) : '';
 	$fallback = str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $fallback );
-	return $host->get_updated_html() . '<script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
+	// The core tag processor treats src as a URL and prefixes a bare library ID with http://.
+	$opening = substr_replace( $host->get_updated_html(), meiku_charts_live_markup( $attributes ), strlen( '<live-chart' ), 0 );
+	return $opening . '<script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
 }
 
 if ( function_exists( 'wp_register_ability' ) && function_exists( 'wp_register_ability_category' ) ) {

@@ -351,3 +351,42 @@
 .meiku-charts-html-preview > .components-button {
 	font-family: "Meiku Inter", system-ui, sans-serif;
 }
+
+.meiku-live-caption { display:block; margin-top:4px; }
+.wp-block-meiku-charts-chart .meiku-live-status {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+	margin: 0 0 8px; color: #4d5661;
+	font: 400 13px/1.5 "Meiku Inter", system-ui, sans-serif;
+}
+.wp-block-meiku-charts-chart .meiku-charts-block-actions { align-items: flex-start; }
+.wp-block-meiku-charts-chart .meiku-live-caption {
+	color: #4d5661; font: 400 12px/1.5 "Meiku Inter", system-ui, sans-serif;
+}
+
+.wp-block-meiku-charts-chart .meiku-live-warning {
+	display:flex; flex-wrap:wrap; gap:8px; padding:12px; color:#192131; background:#fff;
+}
+.wp-block-meiku-charts-chart .meiku-live-warning p { flex-basis:100%; margin:0; }
+.wp-block-meiku-charts-chart .meiku-live-warning .components-button { min-height:44px; }
+.wp-block-meiku-charts-chart .meiku-live-warning .is-secondary { color:#154a70; box-shadow:inset 0 0 0 1px #557084; }
+.wp-block-meiku-charts-chart .meiku-live-warning .is-primary { background:#173e63; color:#fff; }
+
+.meiku-live-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #e6f4ee;
+	color: #18583e;
+	font: 600 12px/1.5 "Meiku Inter", system-ui, sans-serif;
+	vertical-align: middle;
+}
+.meiku-live-chip::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	flex: none;
+	border-radius: 50%;
+	background: #257652;
+}

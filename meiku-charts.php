@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Meiku Charts
  * Description: Animated charts and live tables from Meiku Charts, with a paste block and shortcode.
- * Version: 1.4.1
+ * Version: 1.5.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Meiku Charts
@@ -34,11 +34,11 @@ require_once __DIR__ . '/includes/data-fallback.php';
  * @return void
  */
 function meiku_charts_init() {
-	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.4.1', true );
+	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.5.0', true );
 	wp_set_script_translations( 'meiku-charts-return', 'meiku-charts' );
-	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.4.1' );
+	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.5.0' );
 	wp_register_style( 'meiku-charts-font', plugins_url( 'inter.css', __FILE__ ), array(), '1.3.0' );
-	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.4.1', true );
+	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.5.0', true );
 	wp_register_script( 'meiku-charts-examples', plugins_url( 'examples.js', __FILE__ ), array(), '1.3.0', true );
 	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.3.0', true );
 	wp_register_script( 'meiku-charts-data-update', plugins_url( 'data-update.js', __FILE__ ), array( 'meiku-charts-data-input' ), '1.3.0', true );
@@ -53,7 +53,7 @@ function meiku_charts_init() {
 		'meiku-charts-editor',
 		plugins_url( 'editor.js', __FILE__ ),
 		array( 'meiku-charts-paste', 'meiku-charts-return', 'meiku-charts-examples', 'meiku-charts-data-editor', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-notices', 'wp-shortcode', 'wp-dom-ready', 'wp-hooks' ),
-		'1.4.1',
+		'1.5.0',
 		true
 	);
 	wp_add_inline_script(
@@ -193,7 +193,7 @@ function meiku_charts_embed_markup( $spec, $attributes, $geometry = '', $eager =
 	$fallback = true === ( $attributes['dataFallback'] ?? false ) ? meiku_charts_data_fallback( json_decode( $spec ), $eager ) : wp_kses_post( $fallback );
 	$style    = '' === $geometry ? '' : ' style="' . esc_attr( $geometry ) . '"';
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Spec is validated HTML-safe JSON, and the fallback is KSES-filtered.
-	return '<live-chart' . ( $eager ? ' loading="eager"' : '' ) . $style . $license . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
+	return '<live-chart' . ( $eager ? ' loading="eager"' : '' ) . $style . $license . meiku_charts_live_markup( $attributes ) . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
 }
 
 /** Render a block or shortcode chart after revalidating every attribute.
@@ -246,3 +246,24 @@ function meiku_charts_no_texturize( $shortcodes ) {
 	return $shortcodes;
 }
 add_filter( 'no_texturize_shortcodes', 'meiku_charts_no_texturize' );
+
+/** Encode live shortcode bodies before core filters an Author's post HTML. */
+function meiku_charts_preserve_live_shortcodes( $content ) {
+	if ( false === stripos( $content, '[meiku_chart' ) || false === stripos( $content, '<live-chart' ) || current_user_can( 'unfiltered_html' ) ) {
+		return $content;
+	}
+	$raw = wp_unslash( $content );
+	$encoded = preg_replace_callback(
+		'/<!--.*?-->(*SKIP)(*F)|' . get_shortcode_regex( array( 'meiku_chart' ) ) . '/s',
+		static function ( $match ) {
+			if ( '[' === $match[1] || false === stripos( $match[5] ?? '', '<live-chart' ) ) {
+				return $match[0];
+			}
+			$charts = meiku_charts_parse_paste( $match[5], true );
+			return ! isset( $charts['error'] ) && array_column( $charts, 'src' ) ? meiku_charts_ability_shortcode_markup( $charts ) : $match[0];
+		},
+		$raw
+	);
+	return null === $encoded ? $content : wp_slash( $encoded );
+}
+add_filter( 'content_save_pre', 'meiku_charts_preserve_live_shortcodes', 9 );

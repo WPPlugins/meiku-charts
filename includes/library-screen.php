@@ -93,6 +93,20 @@ function meiku_charts_library_row( $row, $key, $url, $selected ) {
 			<span class="meiku-library-item-name">
 				<strong><?php echo esc_html( $row['title'] ); ?></strong>
 				<small>
+					<?php if ( ! empty( $row['src'] ) ) : ?>
+						<b class="meiku-live-chip"><?php esc_html_e( 'Live', 'meiku-charts' ); ?></b> <?php esc_html_e( 'Updates from Meiku Charts', 'meiku-charts' ); ?>
+						<?php $at = (float) ( $row['data-live-at'] ?? 0 ); ?>
+						<time data-meiku-live-time="<?php echo esc_attr( $row['src'] ); ?>" data-at="<?php echo esc_attr( $row['data-live-at'] ?? '' ); ?>"
+							<?php if ( $at <= 0 || $at > 8640000000000000 ) : ?>
+								hidden
+							<?php else : ?>
+								datetime="<?php echo esc_attr( gmdate( 'c', (int) floor( $at / 1000 ) ) ); ?>"
+							<?php endif; ?>>
+							<?php if ( $at > 0 && $at <= 8640000000000000 ) : ?>
+								· <?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) floor( $at / 1000 ) ) ); ?>
+							<?php endif; ?>
+						</time> ·
+					<?php endif; ?>
 					<?php echo esc_html( $row['summary'] ); ?>
 					<?php
 					if ( $row['synced'] ) :
@@ -120,12 +134,16 @@ function meiku_charts_library_row( $row, $key, $url, $selected ) {
  * Render the primary action for the selected chart.
  *
  * @param array  $place Editable chart location.
- * @param string $spec Selected chart specification.
+ * @param array $row Selected chart attributes.
  * @return void
  */
-function meiku_charts_library_primary_action( $place, $spec ) {
-	$context = meiku_charts_return_for_place( $place, $spec );
-	if ( $context ) :
+function meiku_charts_library_primary_action( $place, $row ) {
+	$context = empty( $row['src'] ) ? meiku_charts_return_for_place( $place, $row['spec'] ) : null;
+	if ( ! empty( $row['src'] ) ) :
+		?>
+		<a class="button meiku-button-dark" href="<?php echo esc_url( meiku_charts_live_url( $row['src'] ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Edit on Meiku Charts', 'meiku-charts' ); ?> ↗</a>
+		<?php
+	elseif ( $context ) :
 		?>
 		<button type="button" class="button meiku-button-dark" data-return-open data-meiku-context="<?php echo esc_attr( wp_json_encode( $context ) ); ?>"><?php esc_html_e( 'Edit on Meiku Charts', 'meiku-charts' ); ?> ↗</button>
 		<?php
@@ -196,12 +214,17 @@ function meiku_charts_library_detail( $row, $key, $back ) {
 			<?php endif; ?>
 		</div>
 		<div class="meiku-actions meiku-library-actions">
-			<?php meiku_charts_library_primary_action( $first, $row['spec'] ); ?>
+			<?php meiku_charts_library_primary_action( $first, $row ); ?>
+			<?php if ( ! empty( $row['src'] ) ) : ?>
+			<small class="meiku-live-caption"><?php esc_html_e( 'Changes appear here automatically', 'meiku-charts' ); ?></small>
+			<?php endif; ?>
+			<?php if ( empty( $row['src'] ) ) : ?>
 			<a class="button meiku-library-maker" data-maker-link hidden target="_blank" rel="noopener noreferrer">
 				<?php meiku_charts_admin_icon( $is_table ? 'table.svg' : 'chart.svg', 20 ); ?>
 				<span><?php echo esc_html( $is_table ? __( 'Open Table Maker', 'meiku-charts' ) : __( 'Open Chart Maker', 'meiku-charts' ) ); ?></span>
 				<?php meiku_charts_external_mark(); ?>
 			</a>
+			<?php endif; ?>
 			<details>
 				<summary class="button"><span aria-hidden="true">···</span> <?php esc_html_e( 'More actions', 'meiku-charts' ); ?></summary>
 				<div class="meiku-library-more">
@@ -240,6 +263,7 @@ function meiku_charts_library_screen() {
 		'all'   => __( 'All', 'meiku-charts' ),
 		'chart' => __( 'Charts', 'meiku-charts' ),
 		'table' => __( 'Tables', 'meiku-charts' ),
+		'live'  => __( 'Live', 'meiku-charts' ),
 		'draft' => __( 'Drafts', 'meiku-charts' ),
 	);
 	$filter  = isset( $filters[ $filter ] ) ? $filter : 'all';

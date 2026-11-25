@@ -99,23 +99,25 @@ function meiku_charts_return_article( $html ) {
 	$targets = array_keys( $items );
 	foreach ( $renders as $index => $render ) {
 		$item = $items[ $targets[ $index ] ];
-		if ( wp_json_encode( $item['spec'] ) !== wp_json_encode( json_decode( $render['attributes']['spec'] ) ) || ( $item['attributes']['license'] ?? '' ) !== ( $render['attributes']['license'] ?? '' ) ) {
+		if ( meiku_charts_live_fields( $item['attributes'] ) !== meiku_charts_live_fields( $render['attributes'] ) || wp_json_encode( $item['spec'] ) !== wp_json_encode( json_decode( $render['attributes']['spec'] ) ) || ( $item['attributes']['license'] ?? '' ) !== ( $render['attributes']['license'] ?? '' ) ) {
 			return $html;
 		}
 	}
 	foreach ( array_reverse( $renders, true ) as $index => $render ) {
 		$target = $targets[ $index ];
 		$item   = $items[ $target ];
-		if ( $item['shared'] ) {
+		$live   = meiku_charts_live_fields( $render['attributes'] );
+		if ( $item['shared'] && ! $live ) {
 			continue;
 		}
 		$context = meiku_charts_return_context( $post, $target, $item );
+		$action  = $live ? '<a href="' . esc_url( meiku_charts_live_url( $live['src'] ) ) . '" target="_blank" rel="noopener noreferrer">' : '<button type="button" class="has-text-color has-background" data-return-open>';
 		$menu    = '<div class="meiku-return-menu" data-meiku-context="' . esc_attr( wp_json_encode( $context ) ) . '"><details>'
 			. '<summary><span class="meiku-return-icon meiku-return-mark" aria-hidden="true"></span>' . esc_html__( 'Edit chart', 'meiku-charts' ) . '<span class="meiku-return-chevron" aria-hidden="true">▾</span></summary>'
 			. '<div class="meiku-return-actions">'
-			. '<button type="button" class="has-text-color has-background" data-return-open>'
+			. $action
 			. '<span class="meiku-return-icon meiku-return-mark" aria-hidden="true"></span><span><strong>'
-			. esc_html__( 'Edit on Meiku Charts', 'meiku-charts' ) . '</strong><small>' . esc_html__( 'Fix it on our site, then send it back', 'meiku-charts' ) . '</small></span></button>'
+			. esc_html__( 'Edit on Meiku Charts', 'meiku-charts' ) . '</strong><small>' . ( $live ? esc_html__( 'Changes appear here automatically', 'meiku-charts' ) : esc_html__( 'Fix it on our site, then send it back', 'meiku-charts' ) ) . '</small></span>' . ( $live ? '</a>' : '</button>' )
 			. '<a href="' . esc_url( $context['edit'] ) . '">'
 			. '<span class="meiku-return-icon meiku-return-wordpress" aria-hidden="true"></span><span><strong>'
 			. esc_html__( 'Open in WordPress editor', 'meiku-charts' ) . '</strong><small>' . esc_html__( 'Jump to this chart in the post', 'meiku-charts' ) . '</small></span></a>'
@@ -123,7 +125,9 @@ function meiku_charts_return_article( $html ) {
 		$end     = $render['end'];
 		$html    = substr_replace( $html, '</div>', $end, 0 );
 		$html    = substr_replace( $html, '<div class="meiku-return-chart">' . $menu, $render['start'], 0 );
-		wp_enqueue_script( 'meiku-charts-return' );
+		if ( ! $live ) {
+			wp_enqueue_script( 'meiku-charts-return' );
+		}
 		wp_enqueue_style( 'meiku-charts-return' );
 	}
 	return $html;
@@ -194,7 +198,7 @@ function meiku_charts_return_save( $request ) {
 		'revision' => hash( 'sha256', $post->post_content ),
 	);
 	$found = meiku_charts_ability_find_chart( $input );
-	if ( is_wp_error( $found ) || $found[2]['shared'] || ! hash_equals( hash( 'sha256', wp_json_encode( $found[2]['spec'] ) ), (string) $request['chart'] ) ) {
+	if ( is_wp_error( $found ) || $found[2]['shared'] || meiku_charts_live_fields( $found[2]['attributes'] ) || ! hash_equals( hash( 'sha256', wp_json_encode( $found[2]['spec'] ) ), (string) $request['chart'] ) ) {
 		return meiku_charts_return_stale();
 	}
 	$parsed = meiku_charts_ability_parse_blocks( (string) $request['content'] );

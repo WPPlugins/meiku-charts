@@ -13,10 +13,48 @@
 		return textarea.value;
 	}
 
-	function attribute( text, name ) {
-		const pattern = new RegExp( '(?:^|\\s)' + name + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'=<>`]+))', 'i' );
-		const match = pattern.exec( text );
-		return match ? decode( match[ 1 ] || match[ 2 ] || match[ 3 ] || '' ) : '';
+	function attribute( text, name, missing = '' ) {
+		const tokens = /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+)))?/g;
+		let field;
+		while ( ( field = tokens.exec( text ) ) ) {
+			if ( field[ 1 ].toLowerCase() === name ) {
+				return decode( field[ 2 ] ?? field[ 3 ] ?? field[ 4 ] ?? '' );
+			}
+		}
+		return missing;
+	}
+
+	function liveFields( attributes ) {
+		const id = attributes.src;
+		if ( typeof id !== 'string' || ! /^t_[a-z2-7]{16}$/.test( id ) ) {
+			return {};
+		}
+		const live = { src: id };
+		for ( const name of [ 'data-live-version', 'data-live-at' ] ) {
+			const value = attributes[ name ];
+			if ( value === undefined || value === '' ) {
+				continue;
+			}
+			if ( typeof value !== 'string' || ! /^\d+$/.test( value ) || ! Number.isSafeInteger( Number( value ) ) ) {
+				return {};
+			}
+			live[ name ] = value;
+		}
+		return live;
+	}
+
+	function readLive( opening ) {
+		const fields = {};
+		for ( const name of [ 'src', 'data-live-version', 'data-live-at' ] ) {
+			const value = attribute( opening, name, null );
+			if ( value === '' ) {
+				return {};
+			}
+			if ( value !== null ) {
+				fields[ name ] = value;
+			}
+		}
+		return liveFields( fields );
 	}
 
 	function validate( text ) {
@@ -90,7 +128,7 @@
 			}
 			table = /<table\b[^>]*>[\s\S]*?<\/table\s*>/i.exec( body.slice( scripts.lastIndex ) );
 			key = attribute( match[ 1 ], 'license' );
-			charts.push( { spec: json, license: /^mk_[a-z2-7]{24}$/.test( key ) ? key : '', fallback: table ? table[ 0 ] : '' } );
+			charts.push( { ...readLive( match[ 1 ] ), spec: json, license: /^mk_[a-z2-7]{24}$/.test( key ) ? key : '', fallback: table ? table[ 0 ] : '' } );
 		}
 		if ( ! charts.length ) {
 			fenced = /```[^\r\n`]*\r?\n([\s\S]*?)```/g;
@@ -192,7 +230,7 @@
 				const table = after.match( /<table\b[^>]*>[\s\S]*?<\/table\s*>/i );
 				const license = attribute( active.opening, 'license' );
 				charts.push( { start: active.start, end: tokens.lastIndex, opening: active.opening,
-					attributes: { spec, license: /^mk_[a-z2-7]{24}$/.test( license ) ? license : '', fallback: table ? table[ 0 ] : '' } } );
+					attributes: { ...readLive( active.opening ), spec, license: /^mk_[a-z2-7]{24}$/.test( license ) ? license : '', fallback: table ? table[ 0 ] : '' } } );
 			} else {
 				errors.push( { start: active.start, reason: spec.reason || spec.error } );
 			}
@@ -325,5 +363,5 @@
 		return { href: maker + '#s=' + encoded, isTable };
 	}
 
-	window.meikuChartsPaste = { parse, validate, scanHtml, classicHtml, makerLink };
+	window.meikuChartsPaste = { parse, validate, liveFields, scanHtml, classicHtml, makerLink };
 }() );

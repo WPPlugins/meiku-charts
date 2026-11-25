@@ -432,7 +432,7 @@ function meiku_charts_connections_screen() {
 				</div>
 				<?php meiku_charts_admin_scene( 'sheets-connection', 468, __( 'The Meiku duo compares a spreadsheet with its chart.', 'meiku-charts' ) ); ?>
 				<p><strong><?php esc_html_e( 'Import once.', 'meiku-charts' ); ?></strong> <?php esc_html_e( 'Copy the current rows into Table Maker for free.', 'meiku-charts' ); ?></p>
-				<p><strong><?php esc_html_e( 'Keep in sync.', 'meiku-charts' ); ?></strong> <?php esc_html_e( 'Hosted live tables on Pro and Team check for updates on eligible visits.', 'meiku-charts' ); ?></p>
+				<p><strong><?php esc_html_e( 'Keep in sync.', 'meiku-charts' ); ?></strong> <span class="meiku-badge meiku-badge-pro"><?php esc_html_e( 'Pro', 'meiku-charts' ); ?></span> <?php esc_html_e( 'Hosted live tables on Pro and Team check for updates on eligible visits.', 'meiku-charts' ); ?> <?php esc_html_e( 'Paste the live embed into a Meiku Chart block — it stays in sync.', 'meiku-charts' ); ?></p>
 				<p class="meiku-eyebrow"><?php esc_html_e( 'Sample · Try search or sort', 'meiku-charts' ); ?></p>
 				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div>
 				<div class="meiku-actions">
@@ -460,6 +460,7 @@ function meiku_charts_help_screen() {
 	}
 	$answers = array(
 		array( __( 'Add a chart or table', 'meiku-charts' ), __( 'Insert a Meiku Chart block in a post or page. Paste your embed code or try an example. Preview the result before publishing.', 'meiku-charts' ) ),
+		array( __( 'Live', 'meiku-charts' ), __( 'Edit a live chart in your Meiku Charts library. Changes appear in every post that uses its live embed.', 'meiku-charts' ) ),
 		array( __( 'Edit an existing chart', 'meiku-charts' ), __( 'On your post, choose Edit chart → make your changes → Send to WordPress. Use Undo to revert.', 'meiku-charts' ), 'return' ),
 		array( __( 'Use the classic editor or a page builder', 'meiku-charts' ), __( 'In the classic editor or a page builder, place the embed code or JSON inside [meiku_chart]…[/meiku_chart].', 'meiku-charts' ) ),
 		array( __( 'Check what an AI assistant can edit', 'meiku-charts' ), __( 'Your assistant uses your editing permissions. Review the post before publishing.', 'meiku-charts' ) ),

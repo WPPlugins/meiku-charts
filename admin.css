@@ -300,3 +300,5 @@
 	.meiku-admin-identity { gap: 6px; }
 	.meiku-admin-identity img { width: 32px; height: 32px; }
 }
+
+.meiku-admin section:has(#meiku-sheets-title) p.meiku-eyebrow { margin-top: 16px; }

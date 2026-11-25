@@ -18,6 +18,7 @@ function meiku_charts_external_services() {
 	$text .= '<p>' . esc_html__( 'License requests omit cookies and the referrer. Like other web requests, service requests expose the visitor’s IP address and browser request headers to the service provider.', 'meiku-charts' ) . '</p>';
 	$text .= '<p>' . esc_html__( 'The browser may store a signed site pass or an hourly no-pass marker in localStorage at mk:s:<host>, and a signed key verdict at mk:v:<key>:<host>. Valid verdicts are refreshed after a day and expire as specified by the service.', 'meiku-charts' ) . '</p>';
 	$text .= '<p>' . esc_html__( 'The plugin makes no outbound PHP requests and stores no options or metadata. Chart data is saved in the post content. Adding a chart enables the external rendering service on that page.', 'meiku-charts' ) . '</p>';
+	$text .= '<p>' . esc_html__( 'Live embeds fetch the latest version from lic.meikucharts.com. They may send the public page address to meikucharts.com once a day or request a sheet refresh. These requests omit cookies and the referrer.', 'meiku-charts' ) . '</p>';
 	$text .= '<p><a href="https://meikucharts.com/terms">' . __( 'Meiku Charts terms', 'meiku-charts' ) . '</a> · ';
 	$text .= '<a href="https://meikucharts.com/privacy">' . __( 'Meiku Charts privacy policy', 'meiku-charts' ) . '</a></p>';
 	return $text;
@@ -80,7 +81,7 @@ function meiku_charts_admin_style( $hook ) {
 		return;
 	}
 	$file          = dirname( __DIR__ ) . '/meiku-charts.php';
-	$asset_version = '1.4.1';
+	$asset_version = '1.5.0';
 	wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array( 'meiku-charts-font' ), $asset_version );
 	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
 	if ( 'toplevel_page_meiku-charts-library' === $hook ) {

@@ -20,15 +20,66 @@ function meiku_charts_trim( $text ) {
  *
  * @param string $text Attribute text.
  * @param string $name Attribute name.
+ * @param mixed  $missing Value for an absent attribute.
  * @return string
  */
-function meiku_charts_attribute( $text, $name ) {
-	$pattern = '/(?:^|\s)' . preg_quote( $name, '/' ) . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+))/i';
-	if ( ! preg_match( $pattern, $text, $match ) ) {
-		return '';
+function meiku_charts_attribute( $text, $name, $missing = '' ) {
+	preg_match_all( '~([^\s"\'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>\x60]+)))?~', $text, $fields, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL );
+	foreach ( $fields as $field ) {
+		if ( strtolower( $field[1] ) === $name ) {
+			return html_entity_decode( $field[2] ?? $field[3] ?? $field[4] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
 	}
-	$value = ! empty( $match[1] ) ? $match[1] : ( ! empty( $match[2] ) ? $match[2] : ( $match[3] ?? '' ) );
-	return html_entity_decode( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	return $missing;
+}
+
+/** Validate the hosted identity and its optional unsigned, JS-safe counters. */
+function meiku_charts_live_fields( $attributes ) {
+	$id = $attributes['src'] ?? '';
+	if ( ! is_string( $id ) || ! preg_match( '/^t_[a-z2-7]{16}$/D', $id ) ) {
+		return array();
+	}
+	$live = array( 'src' => $id );
+	foreach ( array( 'data-live-version', 'data-live-at' ) as $name ) {
+		$value = $attributes[ $name ] ?? '';
+		if ( '' === $value ) {
+			continue;
+		}
+		if ( ! is_string( $value ) || ! preg_match( '/^[0-9]+$/D', $value ) || (float) $value > 9007199254740991 ) {
+			return array();
+		}
+		$live[ $name ] = $value;
+	}
+	return $live;
+}
+
+/** Read live metadata from one opening tag. */
+function meiku_charts_read_live( $opening ) {
+	$fields = array();
+	foreach ( array( 'src', 'data-live-version', 'data-live-at' ) as $name ) {
+		$value = meiku_charts_attribute( $opening, $name, null );
+		if ( '' === $value ) {
+			return array();
+		}
+		if ( null !== $value ) {
+			$fields[ $name ] = $value;
+		}
+	}
+	return meiku_charts_live_fields( $fields );
+}
+
+/** Library deep link for a validated hosted ID. */
+function meiku_charts_live_url( $id ) {
+	return 'https://meikucharts.com/account/library?item=' . $id . '#item-' . $id;
+}
+
+/** Serialize the validated attributes shared by blocks, shortcode bodies and copies. */
+function meiku_charts_live_markup( $attributes ) {
+	$html = '';
+	foreach ( meiku_charts_live_fields( $attributes ) as $name => $value ) {
+		$html .= ' ' . $name . '="' . esc_attr( $value ) . '"';
+	}
+	return $html;
 }
 
 /** Validate JSON, preserving its original numeric syntax and field order.
@@ -129,7 +180,7 @@ function meiku_charts_parse_paste( $input, $shortcode = false ) {
 		}
 		preg_match( '/<table\b[^>]*>[\s\S]*?<\/table\s*>/i', $after, $table );
 		$key      = meiku_charts_attribute( $opening[1][0], 'license' );
-		$charts[] = array(
+		$charts[] = meiku_charts_read_live( $opening[1][0] ) + array(
 			'spec'     => $json,
 			'license'  => preg_match( '/^mk_[a-z2-7]{24}$/D', $key ) ? $key : '',
 			'fallback' => $table[0] ?? '',
@@ -274,7 +325,7 @@ function meiku_charts_html_embeds( $html ) {
 				'start'      => $active['start'],
 				'end'        => $end,
 				'opening'    => $active['opening'],
-				'attributes' => array(
+				'attributes' => meiku_charts_read_live( $active['opening'] ) + array(
 					'spec'     => $spec,
 					'license'  => preg_match( '/^mk_[a-z2-7]{24}$/D', $license ) ? $license : '',
 					'fallback' => $table[0] ?? '',

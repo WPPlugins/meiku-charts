@@ -23,7 +23,7 @@ function meiku_charts_picker_list( $request ) {
 		$row      = $rows[ $item ];
 		$key      = $row['license'];
 		$fallback = $row['fallback'];
-		$copy     = array(
+		$copy     = meiku_charts_live_fields( $row ) + array(
 			'spec'         => $row['spec'],
 			'license'      => is_string( $key ) && preg_match( '/^mk_[a-z2-7]{24}$/D', $key ) ? $key : '',
 			'fallback'     => is_string( $fallback ) && strlen( $fallback ) <= 512 * 1024 ? wp_kses_post( $fallback ) : '',

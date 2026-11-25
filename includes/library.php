@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'MEIKU_CHARTS_LIBRARY_META', '_meiku_charts_library' );
-define( 'MEIKU_CHARTS_LIBRARY_CURSOR', 'meiku_charts_library_cursor_v1' );
+define( 'MEIKU_CHARTS_LIBRARY_CURSOR', 'meiku_charts_library_cursor_v2' );
 
 /**
  * Keep object key order out of identity while preserving order in arrays.
@@ -236,7 +236,7 @@ function meiku_charts_library_search_text( $spec ) {
 function meiku_charts_library_index_post( $post, $persist = false ) {
 	$stored = get_post_meta( $post->ID, MEIKU_CHARTS_LIBRARY_META, true );
 	$digest = hash( 'sha256', $post->post_content );
-	if ( isset( $stored['digest'], $stored['items'] ) && $stored['digest'] === $digest && 1 === ( $stored['version'] ?? 0 ) ) {
+	if ( isset( $stored['digest'], $stored['items'] ) && $stored['digest'] === $digest && 2 === ( $stored['version'] ?? 0 ) ) {
 		return $stored['items'];
 	}
 
@@ -251,10 +251,11 @@ function meiku_charts_library_index_post( $post, $persist = false ) {
 			continue;
 		}
 		$data    = json_decode( $spec );
+		$live    = meiku_charts_live_fields( $attributes );
 		$items[] = array(
 			$target,
-			array(
-				'key'          => hash( 'sha256', wp_json_encode( meiku_charts_library_canonical( $data ) ) ),
+			$live + array(
+				'key'          => hash( 'sha256', $live ? $live['src'] : wp_json_encode( meiku_charts_library_canonical( $data ) ) ),
 				'title'        => is_string( $data->title ?? null ) ? trim( $data->title ) : '',
 				'shape'        => $data->type,
 				'type'         => 'table' === $data->type ? 'table' : 'chart',
@@ -268,7 +269,7 @@ function meiku_charts_library_index_post( $post, $persist = false ) {
 	}
 	if ( $persist ) {
 		$entry = array(
-			'version' => 1,
+			'version' => 2,
 			'digest'  => $digest,
 			'items'   => $items,
 		);
@@ -406,7 +407,7 @@ function meiku_charts_library_index_rows() {
 		}
 		$index = maybe_unserialize( $post->meta_value );
 		unset( $post->meta_value );
-		$items                = 1 === ( $index['version'] ?? 0 ) && is_array( $index['items'] ?? null ) ? $index['items'] : meiku_charts_library_index_post( get_post( $id ), true );
+		$items                = 2 === ( $index['version'] ?? 0 ) && is_array( $index['items'] ?? null ) ? $index['items'] : meiku_charts_library_index_post( get_post( $id ), true );
 		$date                 = $post->post_modified_gmt;
 		$post->index_modified = '0000-00-00 00:00:00' !== $date ? strtotime( $date . ' UTC' ) : get_post_timestamp( $id, 'modified' );
 		yield array( $post, $edit, $usable, $items );
@@ -627,7 +628,7 @@ function meiku_charts_library_page_stamp( $args ) {
 		}
 		$types[] = array( $type, $object->map_meta_cap, $object->cap, post_type_supports( $type, 'editor' ) );
 	}
-	return hash( 'sha256', wp_json_encode( array( $posts, $types, $args, get_option( 'meiku_charts_library_epoch' ), wp_get_current_user()->allcaps, is_super_admin(), get_option( 'wp_page_for_privacy_policy' ), determine_locale() ) ) );
+	return hash( 'sha256', wp_json_encode( array( 2, $posts, $types, $args, get_option( 'meiku_charts_library_epoch' ), wp_get_current_user()->allcaps, is_super_admin(), get_option( 'wp_page_for_privacy_policy' ), determine_locale() ) ) );
 }
 
 /**
@@ -647,6 +648,7 @@ function meiku_charts_library_page( $search, $filter, $sort, $page, $size ) {
 		'chart' => 0,
 		'table' => 0,
 		'draft' => 0,
+		'live'  => 0,
 	);
 	$rows          = array();
 	$pages         = array();
@@ -663,6 +665,8 @@ function meiku_charts_library_page( $search, $filter, $sort, $page, $size ) {
 			}
 		}
 		$draft = in_array( 'draft', array_column( $row['locations'], 'status' ), true );
+		$live = ! empty( $row['src'] );
+		$counts['live'] += (int) $live;
 		++$counts['all'];
 		++$counts[ $row['type'] ];
 		$counts['draft'] += (int) $draft;
@@ -671,7 +675,7 @@ function meiku_charts_library_page( $search, $filter, $sort, $page, $size ) {
 				$pages[ $place['post_id'] ] = true;
 			}
 		}
-		if ( 'all' === $filter || $row['type'] === $filter || ( 'draft' === $filter && $draft ) ) {
+		if ( 'all' === $filter || ( 'live' === $filter && $live ) || $row['type'] === $filter || ( 'draft' === $filter && $draft ) ) {
 			$rows[ $key ] = $row;
 		}
 	}

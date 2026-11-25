@@ -298,6 +298,9 @@
 			const doc = container.ownerDocument;
 			const chart = doc.createElement( 'live-chart' );
 			const type = JSON.parse( spec ).type;
+			for ( const [ name, value ] of Object.entries( parser.liveFields( props ) ) ) {
+				chart.setAttribute( name, value );
+			}
 			if ( props.highlightLines ) {
 				chart.setAttribute( 'data-meiku-column-lines-preview', '' );
 			}
@@ -309,6 +312,10 @@
 			json.type = 'application/json';
 			json.textContent = spec;
 			chart.appendChild( json );
+			function onHostedUpdate( event ) {
+				props.onHostedUpdate?.( { src: props.src, at: event.detail.updatedAt } );
+			}
+			chart.addEventListener( 'meiku-live-update', onHostedUpdate );
 			container.replaceChildren( chart );
 			function releaseHeight() {
 				const state = chart.getAttribute( 'state' ) || chart.getAttribute( 'data-live-charts-state' );
@@ -328,10 +335,11 @@
 			releaseHeight();
 			return function() {
 				ready.current = null;
+				chart.removeEventListener( 'meiku-live-update', onHostedUpdate );
 				observer.disconnect();
 				container.replaceChildren();
 			};
-		}, [ props.spec, props.license, props.position, props.onStatus, props.highlightLines ] );
+		}, [ props.spec, props.src, props[ 'data-live-version' ], props[ 'data-live-at' ], props.license, props.position, props.onStatus, props.onHostedUpdate, props.highlightLines ] );
 		const valid = parser.validate( props.spec );
 		if ( typeof valid !== 'string' ) {
 			return el( wp.components.Notice, { status: 'error', isDismissible: false }, message( valid ) );
@@ -375,6 +383,8 @@
 		const examplesState = wp.element.useState( !! window.meikuChartsEditor.example );
 		const dragState = wp.element.useState( false );
 		const busyState = wp.element.useState( false );
+		const [ loaded, setLoaded ] = wp.element.useState( null );
+		const [ liveAction, setLiveAction ] = wp.element.useState( null );
 		const [ pending, setPending ] = wp.element.useState( null );
 		const [ makerBase, setMakerBase ] = wp.element.useState( null );
 		const [ mode, setMode ] = wp.element.useState( window.meikuChartsEditor.paste ? 'code' : '' );
@@ -387,10 +397,22 @@
 		const wrapper = wp.element.useRef();
 		const actions = wp.element.useRef();
 		const focusNext = wp.element.useRef();
+		const editOriginal = wp.element.useRef();
 		const readId = wp.element.useRef( 0 );
 		const position = wp.data.useSelect( function( select ) {
 			return select( 'core/block-editor' ).getBlockIndex( props.clientId );
 		}, [ props.clientId ] );
+		const live = parser.liveFields( props.attributes );
+		const at = Math.max( Number( live[ 'data-live-at' ] || 0 ), loaded?.src === live.src ? loaded?.at || 0 : 0 );
+		const updated = at > 0 ? new Date( at ) : null;
+		function beginEdit( action, trigger ) {
+			editOriginal.current = JSON.stringify( props.attributes );
+			if ( live.src ) {
+				setLiveAction( { action, trigger, original: editOriginal.current } );
+			} else {
+				return action();
+			}
+		}
 		const form = ! props.attributes.spec || editState[ 0 ];
 		let previewHeading = props.attributes.spec ? __( 'Check the preview, then apply the replacement.', 'meiku-charts' ) : __( 'Embed preview', 'meiku-charts' );
 		let applyLabel = props.attributes.spec ? __( 'Apply replacement', 'meiku-charts' ) : __( 'Insert embed', 'meiku-charts' );
@@ -406,7 +428,7 @@
 		}, [ props.attributes.spec ] );
 		const shape = data?.describe( spec );
 		const dataPanel = mode === 'data' || mode === 'update';
-		const tableSelected = props.isSelected && spec?.type === 'table' && ! form && ! dataPanel;
+		const tableSelected = props.isSelected && ! live.src && spec?.type === 'table' && ! form && ! dataPanel;
 		const highlightLines = tableSelected && hasLines && ( linePointer || lineFocus || lineHelp );
 		wp.element.useEffect( () => {
 			if ( ! tableSelected || ! wrapper.current ) {
@@ -431,7 +453,7 @@
 				wrapper.current.querySelector( selector )?.focus();
 				focusNext.current = null;
 			}
-		}, [ form, pending, mode ] );
+		}, [ form, pending, mode, liveAction ] );
 		wp.element.useEffect( function() {
 			const panel = actions.current;
 			if ( ! panel ) {
@@ -475,6 +497,7 @@
 			} );
 		}
 		function closeForm() {
+			editOriginal.current = null;
 			setMakerBase( null );
 			readId.current++;
 			busyState[ 1 ]( false );
@@ -498,7 +521,7 @@
 				if ( ! props.attributes.spec ) {
 					focusNext.current = '[data-meiku-replace]';
 				}
-				const attributes = props.attributes.dataFallback ? { dataFallback: false, ...charts[ 0 ] } : charts[ 0 ];
+				const attributes = { dataFallback: false, src: '', 'data-live-version': '', 'data-live-at': '', ...charts[ 0 ] };
 				const changed = Object.keys( attributes ).some( ( key ) => props.attributes[ key ] !== attributes[ key ] );
 				props.setAttributes( attributes );
 				if ( notice && changed ) {
@@ -545,7 +568,7 @@
 		function fileDrag( event ) {
 			return event.dataTransfer && Array.from( event.dataTransfer.types || [] ).includes( 'Files' );
 		}
-		async function drop( event ) {
+		function drop( event ) {
 			if ( ! fileDrag( event ) ) {
 				return;
 			}
@@ -553,6 +576,9 @@
 			event.stopPropagation();
 			dragState[ 1 ]( false );
 			const files = Array.from( event.dataTransfer.files || [] );
+			return beginEdit( () => importFiles( files ) );
+		}
+		async function importFiles( files ) {
 			const file = files[ 0 ];
 			const id = ++readId.current;
 			if ( files.length === 1 && /\.(csv|tsv)$/i.test( file.name ) && panels && ( ! props.attributes.spec || shape ) ) {
@@ -684,20 +710,40 @@
 		const displayed = highlightLines ? withColumnLines( spec, 'grid' ) : props.attributes.spec;
 		return el( 'div', wp.blockEditor.useBlockProps( dropProps ),
 			! form && ! dataPanel && feedback(),
-			! form && ! dataPanel && props.isSelected && el( 'div', { className: 'meiku-charts-block-actions', ref: actions },
+			live.src && ! form && ! dataPanel && el( 'p', { className: 'meiku-live-status' },
+				el( 'span', { className: 'meiku-live-chip', title: __( 'Updates from Meiku Charts', 'meiku-charts' ) }, __( 'Live', 'meiku-charts' ) ),
+				updated && Number.isFinite( updated.getTime() ) && el( 'time', { dateTime: updated.toISOString() }, __( 'Updated', 'meiku-charts' ), ' ', updated.toLocaleString( window.meikuChartsEditor.locale ) ) ),
+			liveAction && el( 'div', { role: 'alert', className: 'meiku-charts-replacement meiku-live-warning' },
+				el( 'p', null, __( 'This will stop live updates for this chart', 'meiku-charts' ) ),
+				el( wp.components.Button, { variant: 'secondary', autoFocus: true, onClick() {
+					focusNext.current = liveAction.trigger;
+					editOriginal.current = null;
+					setLiveAction( null );
+				} }, __( 'Cancel', 'meiku-charts' ) ),
+				el( wp.components.Button, { variant: 'primary', onClick() {
+					setLiveAction( null );
+					if ( liveAction.original === JSON.stringify( props.attributes ) ) {
+						liveAction.action();
+					}
+				} }, __( 'Continue', 'meiku-charts' ) ) ),
+			! liveAction && ! form && ! dataPanel && props.isSelected && el( 'div', { className: 'meiku-charts-block-actions', ref: actions },
 				el( wp.components.Button, {
 					variant: 'secondary',
 					'data-meiku-replace': true,
-					onClick() {
+					onClick: () => beginEdit( () => {
 						focusNext.current = 'textarea';
 						editState[ 1 ]( true );
-					},
+					}, '[data-meiku-replace]' ),
 				}, __( 'Replace', 'meiku-charts' ) ),
-				editInMaker( props.attributes.spec, openMaker ),
-				shape && el( wp.components.Button, { variant: 'secondary', 'data-meiku-update': true, onClick() {
+				live.src ? el( 'span', null,
+					el( wp.components.Button, { variant: 'secondary', className: 'meiku-charts-maker', target: '_blank', rel: 'noopener noreferrer',
+						href: 'https://meikucharts.com/account/library?item=' + live.src + '#item-' + live.src },
+					__( 'Edit on Meiku Charts', 'meiku-charts' ), externalArrow() ),
+					el( 'small', { className: 'meiku-live-caption' }, __( 'Changes appear here automatically', 'meiku-charts' ) ) ) : editInMaker( props.attributes.spec, openMaker ),
+				shape && el( wp.components.Button, { variant: 'secondary', 'data-meiku-update': true, onClick: () => beginEdit( () => {
 					setUpdateBase( { ...props.attributes } );
 					setPath( 'update' );
-				} }, __( 'Update data', 'meiku-charts' ) ) ),
+				}, '[data-meiku-update]' ) }, __( 'Update data', 'meiku-charts' ) ) ),
 			props.isSelected && wp.blockEditor.InspectorControls && el( wp.blockEditor.InspectorControls, null,
 				props.attributes.spec
 					? el( wp.components.PanelBody, { title: __( 'Edit', 'meiku-charts' ), initialOpen: true },
@@ -726,7 +772,8 @@
 					el( wp.components.Button, {
 						variant: 'primary', className: 'meiku-charts-primary', 'data-meiku-apply': true,
 						onClick() {
-							if ( makerBase && JSON.stringify( props.attributes ) !== makerBase ) {
+							const original = makerBase || editOriginal.current;
+							if ( original && JSON.stringify( props.attributes ) !== original ) {
 								closeForm();
 								errorState[ 1 ]( { error: 'outdated-update' } );
 								return;
@@ -748,7 +795,7 @@
 				shape: mode === 'update' ? shape : null, preview: Preview, position, dropped: spreadsheet, cancel: closeForm,
 				apply( attributes ) {
 					if ( mode === 'update' && ( props.attributes.spec !== updateBase?.spec || props.attributes.license !== updateBase?.license ||
-						props.attributes.fallback !== updateBase?.fallback || props.attributes.dataFallback !== updateBase?.dataFallback ) ) {
+						JSON.stringify( props.attributes ) !== JSON.stringify( updateBase ) ) ) {
 						closeForm();
 						errorState[ 1 ]( { error: 'outdated-update' } );
 						return;
@@ -813,7 +860,7 @@
 					el( wp.components.Button, { variant: 'link', href: 'https://meikucharts.com/table-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open Table Maker', 'meiku-charts' ), externalArrow() ) ),
 				el( 'p', { className: 'meiku-charts-paste__credit' }, __( 'Free charts show a small Meiku Charts credit.', 'meiku-charts' ) ),
 			) ),
-			props.attributes.spec && ! pending && ! dataPanel && el( Preview, { ...props.attributes, spec: displayed, position, highlightLines } ) );
+			props.attributes.spec && ! pending && ! dataPanel && el( Preview, { ...props.attributes, spec: displayed, position, highlightLines, onHostedUpdate: setLoaded } ) );
 	}
 
 	/**
@@ -894,6 +941,7 @@
 			__( 'data', 'meiku-charts' ), __( 'visualization', 'meiku-charts' ) ],
 		icon: brandIcon(),
 		attributes: {
+			src: { type: 'string', default: '' }, 'data-live-version': { type: 'string', default: '' }, 'data-live-at': { type: 'string', default: '' },
 			spec: { type: 'string', default: '' }, license: { type: 'string', default: '' },
 			fallback: { type: 'string', default: '' }, dataFallback: { type: 'boolean', default: false },
 		},

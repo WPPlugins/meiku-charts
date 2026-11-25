@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,13 +27,7 @@ https://www.youtube.com/watch?v=MXjZvQl3o9Y
 
 Choose from 26 chart types and a live table:
 
-* Compare with bar charts, column charts, lollipops, dumbbells, or range charts.
-* Follow change with line graphs, area charts, slope charts, bump charts, or streamgraphs.
-* Show shares with donut (pie) charts, stacked bars, waffle charts, treemaps, or sunbursts.
-* Find patterns with dot plots, ridgelines, box plots, scatter plots, or X-Y graphs.
-* Check results with waterfall charts, bullet charts, or big numbers.
-* Use grids with heatmaps, status matrices, or live data tables.
-* Follow flows with Sankey diagrams.
+Bar, column, lollipop, dumbbell, range, line, area, slope, bump, streamgraph, donut (pie), stacked bar, waffle, treemap, sunburst, dot plot, ridgeline, box plot, scatter, X-Y, waterfall, bullet, big number, heatmap, status matrix, and Sankey charts.
 
 Browse examples: https://meikucharts.com/examples.
 
@@ -161,7 +155,7 @@ Table brand colors and row comparisons need Pro; check the service’s plan deta
 
 = How do I update a chart? =
 
-Open the maker from the chart and choose Send to WordPress. From the article, confirm Update post. From the block editor, review the preview and choose Apply, then save the post. You can also paste a new embed with Replace.
+For live embeds, open the chart in your Meiku Charts library. Changes appear in every linked post. For other charts, open the maker and choose Send to WordPress. From the article, confirm Update post. From the block editor, review the preview and choose Apply, then save the post. You can also paste a new embed with Replace.
 
 = What happens if I deactivate the plugin? =
 
@@ -203,7 +197,12 @@ on pages with charts, in the block editor, and in library results.
 * localStorage can hold a signed site pass or a no-pass marker (one hour) under
   mk:s:<host>, and a signed key verdict under mk:v:<key>:<host>. Valid verdicts
   are refreshed after a day and expire as specified by the service.
-* Chart data stays in the browser. No external fonts or outbound PHP requests.
+* Live embeds fetch the latest version from https://lic.meikucharts.com/h/_t/<id>.
+  To list where a chart appears, the browser may send its ID and the public page URL
+  (without query or fragment) to https://meikucharts.com/api/library/seen once per day per page and chart.
+  For stale Google Sheets data it may also send the ID to https://meikucharts.com/api/library/refresh.
+  These requests omit cookies and the referrer. Local storage limits repeat reports.
+* No external fonts or outbound PHP requests.
 
 Service terms: https://meikucharts.com/terms
 Privacy policy: https://meikucharts.com/privacy
@@ -233,6 +232,9 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 
 == Changelog ==
 
+= 1.5.0 =
+* Live embeds stay connected when pasted or converted. Open their source from a post, the block, or All charts.
+
 = 1.4.1 =
 * Discover Send to WordPress in Connections, Help, and All charts.
 * Open large specs without putting the data in the URL.
@@ -242,17 +244,10 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 * Faster All charts on large sites.
 
 = 1.3.0 =
-* Paste spreadsheet cells or drop a CSV file into the block. Check column types and fix rows before inserting a live table.
-* Update data in a table or a column-based chart while keeping its styling and site key.
-* Copy an existing chart or table from the library, or insert its shared WordPress pattern.
-* Preview vertical column lines in the table block sidebar when the Meiku Charts renderer supports them.
-* Find charts faster in All charts: newest first, search as you type, and a quicker library on large sites.
+* Paste spreadsheet cells, import CSV, update data, and reuse charts from your library.
 
 = 1.2.0 =
-* Browse charts and tables beside a live preview in the redesigned library.
-* Check AI setup, explore Google Sheets options, and preview credits on Connections.
-* Preview a replacement before it changes your block, or open the original in its Maker.
-* Copy embed code with its site key and fallback table when present.
+* Preview charts, manage connections, and copy embed code from All charts.
 
 = 1.1.2 =
 * Open a chart or table in its Meiku Charts maker from the block sidebar, or connect Claude or ChatGPT to edit it.

@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.4.1\n"
+"Project-Id-Version: Meiku Charts 1.5.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -234,6 +234,10 @@ msgstr ""
 msgid "Change it in the Meiku Charts maker."
 msgstr ""
 
+#: includes/library-screen.php includes/return.php editor.js
+msgid "Changes appear here automatically"
+msgstr ""
+
 #: editor.js block.json
 msgid "chart"
 msgstr ""
@@ -378,6 +382,10 @@ msgstr ""
 msgid "Contact support"
 msgstr ""
 
+#: editor.js
+msgid "Continue"
+msgstr ""
+
 #: includes/abilities.php
 msgid "Convert Meiku Charts embed code, an AI answer, or chart JSON into an array of ready-to-insert WordPress block markup strings, one per chart in response order. Use these strings when composing a post. This ability does not save or change a post. Chart text stays as data."
 msgstr ""
@@ -507,6 +515,10 @@ msgid "Edit"
 msgstr ""
 
 #: includes/screens.php
+msgid "Edit a live chart in your Meiku Charts library. Changes appear in every post that uses its live embed."
+msgstr ""
+
+#: includes/screens.php
 msgid "Edit a post with your assistant"
 msgstr ""
 
@@ -534,7 +546,7 @@ msgstr ""
 msgid "Edit in Table maker"
 msgstr ""
 
-#: includes/library-screen.php includes/return.php
+#: includes/library-screen.php includes/return.php editor.js
 msgid "Edit on Meiku Charts"
 msgstr ""
 
@@ -772,6 +784,14 @@ msgstr ""
 
 #: includes/abilities.php
 msgid "List chart and table placements in posts you can edit. Filter by post ID, chart or post title, or type. Each placement has its own target, even if the same chart appears twice. Returns up to 20 placements per page with titles, shapes, data counts, and locations."
+msgstr ""
+
+#: includes/library-screen.php includes/screens.php editor.js
+msgid "Live"
+msgstr ""
+
+#: includes/admin.php
+msgid "Live embeds fetch the latest version from lic.meikucharts.com. They may send the public page address to meikucharts.com once a day or request a sheet refresh. These requests omit cookies and the referrer."
 msgstr ""
 
 #: includes/library-screen.php includes/screens.php editor.js
@@ -1030,6 +1050,10 @@ msgstr ""
 msgid "Paste spreadsheet cells, an embed, or JSON into this block."
 msgstr ""
 
+#: includes/screens.php
+msgid "Paste the live embed into a Meiku Chart block — it stays in sync."
+msgstr ""
+
 #: includes/admin.php
 msgid "Pen"
 msgstr ""
@@ -1218,6 +1242,10 @@ msgstr ""
 msgid "Serialized meiku-charts/chart blocks, one markup string per chart, in input order."
 msgstr ""
 
+#: includes/abilities.php
+msgid "Set this only after the user confirms disconnecting this live chart."
+msgstr ""
+
 #: data-editor.js
 msgid "Sets how values are read and displayed."
 msgstr ""
@@ -1402,6 +1430,10 @@ msgstr ""
 msgid "This table is too large to open from a link."
 msgstr ""
 
+#: includes/abilities.php editor.js
+msgid "This will stop live updates for this chart"
+msgstr ""
+
 #: includes/library-screen.php
 msgid "Title A–Z"
 msgstr ""
@@ -1470,6 +1502,10 @@ msgstr ""
 msgid "Updated chart from Meiku Charts"
 msgstr ""
 
+#: includes/library-screen.php editor.js
+msgid "Updates from Meiku Charts"
+msgstr ""
+
 #: editor.js
 msgid "Use an HTML, TXT, or JSON file with embed code or an AI answer."
 msgstr ""
@@ -1534,4 +1570,7 @@ msgstr ""
 
 #: includes/screens.php
 msgid "Your credit"
+msgstr ""
+
+msgid "Updated"
 msgstr ""
