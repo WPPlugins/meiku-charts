@@ -574,12 +574,13 @@ function meiku_charts_ability_occurrences( $blocks, $ancestors, $prefix = array(
 		}
 		$key = implode( '/', array_merge( $prefix, array( $target . ( $shortcode ? ':' . ( $shortcode[3] + 1 ) : '' ) ) ) );
 		yield $key => array(
-			'spec'      => json_decode( $spec ),
-			'path'      => $path,
-			'shortcode' => $shortcode,
-			'html'      => $item[4] ?? null,
-			'shared'    => (bool) $prefix,
-			'focus'     => $prefix[0] ?? $target,
+			'spec'       => json_decode( $spec ),
+			'attributes' => $attrs,
+			'path'       => $path,
+			'shortcode'  => $shortcode,
+			'html'       => $item[4] ?? null,
+			'shared'     => (bool) $prefix,
+			'focus'      => $prefix[0] ?? $target,
 		);
 	}
 }
@@ -966,9 +967,7 @@ function meiku_charts_ability_replace_chart( $input ) {
 		}
 		return $data;
 	};
-	if ( $occurrence['html'] ) {
-		add_filter( 'wp_insert_post_data', $preserve, PHP_INT_MAX, 4 );
-	}
+	add_filter( 'wp_insert_post_data', $preserve, PHP_INT_MAX, 4 );
 	try {
 		$saved = wp_update_post(
 			wp_slash(

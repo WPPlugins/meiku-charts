@@ -68,7 +68,11 @@
 		root.querySelectorAll( '[data-maker-link]' ).forEach( ( link ) => {
 			const preview = link.closest( '.meiku-library-detail' ).querySelector( '[data-chart-spec]' );
 			const { href } = window.meikuChartsPaste.makerLink( preview.dataset.chartSpec );
-			if ( href ) {
+			const edit = link.closest( '.meiku-library-detail' ).querySelector( '[data-return-open]' );
+			if ( edit ) {
+				edit.hidden = ! href;
+				link.hidden = true;
+			} else if ( href ) {
 				link.href = href;
 				link.hidden = false;
 			}
@@ -107,8 +111,7 @@
 		return url;
 	}
 
-	async function search( form ) {
-		const url = formUrl( form );
+	async function search( form, url = formUrl( form ) ) {
 		const job = new AbortController();
 		request = job;
 		try {
@@ -128,7 +131,7 @@
 			const input = form.querySelector( 'input[type="search"]' );
 			const focused = input.ownerDocument.activeElement === input;
 			const selection = [ input.selectionStart, input.selectionEnd ];
-			root.removeAttribute( 'data-mobile-detail' );
+			root.toggleAttribute( 'data-mobile-detail', !! next.closest( '.meiku-library[data-mobile-detail]' ) );
 			root.querySelector( '.meiku-library-grid' ).replaceWith( next );
 			window.history.replaceState( null, '', url );
 			if ( focused ) {
@@ -144,6 +147,16 @@
 			}
 		}
 	}
+
+	window.addEventListener( 'meiku-library-updated', ( event ) => {
+		request?.abort();
+		const form = root.querySelector( '.meiku-library-search' );
+		if ( form ) {
+			const url = new URL( location.href );
+			url.searchParams.set( 'chart_item', event.detail );
+			search( form, url );
+		}
+	} );
 
 	function scheduleSearch( form, delay ) {
 		window.clearTimeout( timer );

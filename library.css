@@ -67,6 +67,10 @@
 .meiku-library-places li > :first-child { min-width: 0; overflow-wrap: break-word; }
 .meiku-library-places details summary { cursor: pointer; }
 .meiku-library-actions details { position: relative; }
+.meiku-library-detail .meiku-actions { flex-wrap: wrap; min-width: 0; }
+.meiku-library-detail .button { max-width: 100%; height: auto; white-space: normal; text-align: start; }
+.meiku-library-detail .meiku-library-preview { max-width: 100%; min-width: 0; }
+.meiku-library-detail live-chart { max-width: 100%; }
 .meiku-library-actions summary { list-style: none; cursor: pointer; }
 .meiku-library-actions summary::-webkit-details-marker { display: none; }
 .meiku-library-more {

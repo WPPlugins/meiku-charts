@@ -119,13 +119,20 @@ function meiku_charts_library_row( $row, $key, $url, $selected ) {
 /**
  * Render the primary action for the selected chart.
  *
- * @param array $place Editable chart location.
+ * @param array  $place Editable chart location.
+ * @param string $spec Selected chart specification.
  * @return void
  */
-function meiku_charts_library_primary_action( $place ) {
+function meiku_charts_library_primary_action( $place, $spec ) {
+	$context = meiku_charts_return_for_place( $place, $spec );
+	if ( $context ) :
+		?>
+		<button type="button" class="button meiku-button-dark" data-return-open data-meiku-context="<?php echo esc_attr( wp_json_encode( $context ) ); ?>"><?php esc_html_e( 'Edit on Meiku Charts', 'meiku-charts' ); ?> ↗</button>
+		<?php
+	endif;
 	if ( $place['edit_url'] ) :
 		?>
-		<a class="button meiku-button-dark meiku-library-post" href="<?php echo esc_url( $place['edit_url'] ); ?>"><?php esc_html_e( 'Open post editor', 'meiku-charts' ); ?></a>
+		<a class="button meiku-library-post" href="<?php echo esc_url( $place['edit_url'] ); ?>"><?php esc_html_e( 'Open post editor', 'meiku-charts' ); ?></a>
 		<?php
 	endif;
 }
@@ -189,7 +196,7 @@ function meiku_charts_library_detail( $row, $key, $back ) {
 			<?php endif; ?>
 		</div>
 		<div class="meiku-actions meiku-library-actions">
-			<?php meiku_charts_library_primary_action( $first ); ?>
+			<?php meiku_charts_library_primary_action( $first, $row['spec'] ); ?>
 			<a class="button meiku-library-maker" data-maker-link hidden target="_blank" rel="noopener noreferrer">
 				<?php meiku_charts_admin_icon( $is_table ? 'table.svg' : 'chart.svg', 20 ); ?>
 				<span><?php echo esc_html( $is_table ? __( 'Open Table Maker', 'meiku-charts' ) : __( 'Open Chart Maker', 'meiku-charts' ) ); ?></span>
@@ -243,7 +250,7 @@ function meiku_charts_library_screen() {
 	);
 	$sort    = isset( $sorts[ $sort ] ) ? $sort : 'modified';
 	$size    = in_array( $size, array( 20, 50, 100 ), true ) ? $size : 20;
-	$library = meiku_charts_library_query( $search, $filter, $sort, $page, $size );
+	$library = meiku_charts_library_query( $search, $filter, $sort, $page, $size, $selected );
 	$empty   = ! $library['total'] && '' === $search && 'all' === $filter;
 	$detail  = isset( $library['rows'][ $selected ] );
 	$chosen  = $detail ? $selected : array_key_first( $library['rows'] );

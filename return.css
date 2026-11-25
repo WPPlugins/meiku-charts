@@ -1,0 +1,77 @@
+.meiku-return-chart { position:relative; width:100%; min-width:0; }
+.meiku-return-chart .meiku-return-menu {
+	position:absolute; z-index:4; inset-block-start:8px; inset-inline-end:8px; opacity:0;
+}
+.meiku-return-chart:is(:hover,:focus-within) .meiku-return-menu,
+.meiku-return-menu:has(details[open]) { opacity:1; }
+
+.meiku-return-chart .meiku-return-menu details,
+.meiku-return-chart .meiku-return-menu summary,
+.meiku-return-chart .meiku-return-actions :is(a,button),
+body .meiku-return-notice > :is(a,button) { all:unset; box-sizing:border-box; }
+.meiku-return-chart .meiku-return-menu details { display:block; }
+.meiku-return-chart .meiku-return-menu details:not([open]) > .meiku-return-actions { display:none; }
+
+.meiku-return-chart .meiku-return-menu,
+body .meiku-return-notice {
+	font:400 13px/1.4 system-ui,sans-serif; text-align:start; letter-spacing:normal; text-transform:none;
+}
+.meiku-return-chart .meiku-return-menu summary {
+	display:flex; align-items:center; gap:6px; min-height:36px; padding:5px 9px;
+	background:#101427; color:#fff; border:1px solid #ffffff48; border-radius:8px;
+	cursor:pointer; font-weight:600; white-space:nowrap;
+}
+.meiku-return-chart .meiku-return-menu summary::marker { content:""; }
+.meiku-return-chart .meiku-return-menu summary::-webkit-details-marker { display:none; }
+.meiku-return-menu .meiku-return-chevron { font-size:12px; }
+.meiku-return-chart .meiku-return-menu summary:hover { background:#262f49; }
+
+.meiku-return-chart .meiku-return-actions {
+	position:absolute; inset-block-start:calc(100% + 5px); inset-inline-end:0;
+	box-sizing:border-box; width:min(262px,calc(100vw - 38px)); padding:5px;
+	background:#fff; color:#121625; border:1px solid #b7c0cc; border-radius:9px;
+	box-shadow:0 8px 24px #1113;
+}
+.meiku-return-chart .meiku-return-actions :is(a,button) {
+	display:flex; align-items:flex-start; gap:8px; width:100%; min-height:44px; padding:8px;
+	border-radius:6px; color:#121625; font:inherit; text-decoration:none; cursor:pointer;
+}
+.meiku-return-chart .meiku-return-actions :is(a,button):is(:hover,:focus-visible) { background:#eef5fc; }
+.meiku-return-chart .meiku-return-actions :is(strong,small) { display:block; margin:0; font:inherit; }
+.meiku-return-chart .meiku-return-actions strong { font-weight:650; }
+.meiku-return-chart .meiku-return-actions small { color:#4b5568; margin-block-start:2px; }
+.meiku-return-menu .meiku-return-icon {
+	display:block; width:18px; height:18px; flex:none;
+	background-position:center; background-size:contain; background-repeat:no-repeat;
+}
+.meiku-return-menu summary .meiku-return-icon { width:15px; height:15px; }
+.meiku-return-menu .meiku-return-mark { background-image:url(icons/meiku-logo.png); }
+.meiku-return-menu .meiku-return-wordpress { background-image:url(icons/wordpress.svg); }
+
+body .meiku-return-notice {
+	position:fixed; inset:auto 12px 16px; z-index:100001; display:flex; gap:8px; align-items:center;
+	box-sizing:border-box; width:fit-content; max-width:calc(100% - 24px); padding:5px 8px 5px 10px;
+	background:#101427; color:#fff; border:1px solid #ffffff48; border-radius:8px; box-shadow:0 4px 18px #1114;
+}
+.meiku-return-notice .meiku-return-check {
+	display:grid; place-items:center; flex:none; width:19px; height:19px;
+	border-radius:50%; background:#137248; color:#fff; font-weight:700;
+}
+body .meiku-return-notice > :is(a,button) {
+	display:inline-flex; align-items:center; min-height:36px; padding:0 9px; border-radius:5px;
+	color:#c1e3ff; font-weight:650; text-decoration:none; cursor:pointer;
+}
+body .meiku-return-notice > :is(button,a):hover { background:#283855; }
+.meiku-return-chart .meiku-return-menu :is(summary,a,button):focus-visible,
+body .meiku-return-notice > :is(a,button):focus-visible {
+	outline:2px solid #2379ba; outline-offset:2px;
+}
+body .meiku-return-notice > :is(a,button):focus-visible { outline-color:#c1e3ff; }
+
+@media (hover:none), (pointer:coarse) {
+	.meiku-return-chart .meiku-return-menu { opacity:1; }
+	.meiku-return-chart .meiku-return-menu summary, body .meiku-return-notice > :is(a,button) { min-height:44px; }
+}
+@media (forced-colors:active) {
+	.meiku-return-menu .meiku-return-icon, .meiku-return-notice .meiku-return-check { forced-color-adjust:none; }
+}

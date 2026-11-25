@@ -334,6 +334,13 @@
 	font-size: 14px;
 	line-height: 1.5;
 }
+.wp-block-meiku-charts-chart .meiku-charts-replacement > .meiku-return-heading {
+	font: 600 13px/1.5 "Meiku Inter", system-ui, sans-serif;
+}
+.wp-block-meiku-charts-chart .meiku-charts-replacement > .meiku-return-difference {
+	display: block;
+	font: 400 13px/1.5 "Meiku Inter", system-ui, sans-serif;
+}
 .meiku-charts-replacement > .meiku-charts-preview {
 	margin-block-start: 14px;
 }

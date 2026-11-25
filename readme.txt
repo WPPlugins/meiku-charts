@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Meiku Charts (MeikuCharts) is a chart maker, graph maker and table plugin in one
 Readers hover to see values, sort and search tables, or press "Chart this column".
 
 You can also paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or choose an example. Files stay in your browser.
-Open a chart or table in its Meiku Charts maker from the block sidebar, then paste the updated embed back into WordPress.
+Open a chart or table in its maker from a post, All charts or the block editor. Send it back to update that placement, with a preview and Undo.
 
 Watch the walkthrough:
 
@@ -161,8 +161,7 @@ Table brand colors and row comparisons need Pro; check the service’s plan deta
 
 = How do I update a chart? =
 
-Select the block, press Replace, and paste the new code or JSON. Cancel restores
-the current chart. Changes in the maker do not update an embed you already copied.
+Open the maker from the chart and choose Send to WordPress. From the article, confirm Update post. From the block editor, review the preview and choose Apply, then save the post. You can also paste a new embed with Replace.
 
 = What happens if I deactivate the plugin? =
 
@@ -232,6 +231,10 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 17. Check column types and preview your spreadsheet as a live table before inserting it.
 
 == Changelog ==
+
+= 1.4.0 =
+* Edit chart on your post opens it on Meiku Charts; Send to WordPress updates the post, with Undo.
+* Faster All charts on large sites.
 
 = 1.3.0 =
 * Paste spreadsheet cells or drop a CSV file into the block. Check column types and fix rows before inserting a live table.

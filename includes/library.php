@@ -291,6 +291,7 @@ function meiku_charts_library_saved( $id, $post ) {
 	}
 	if ( get_post_meta( $id, MEIKU_CHARTS_LIBRARY_META, true ) || preg_match( '/<!-- wp:(?:meiku-charts\/chart|block)|\[meiku_chart|<live-chart/i', $post->post_content ) ) {
 		meiku_charts_library_index_post( $post, true );
+
 	}
 }
 add_action( 'wp_after_insert_post', 'meiku_charts_library_saved', 10, 2 );
@@ -309,6 +310,22 @@ function meiku_charts_library_transition( $next, $previous, $post ) {
 	}
 }
 add_action( 'transition_post_status', 'meiku_charts_library_transition', 10, 3 );
+
+/**
+ * Invalidate cached result pages on chart saves, index repair, deletion, or a pattern sync change.
+ *
+ * @param mixed  $meta_id Metadata row IDs.
+ * @param int    $id Post ID.
+ * @param string $key Changed metadata key.
+ */
+function meiku_charts_library_meta_changed( $meta_id, $id, $key ) {
+	if ( MEIKU_CHARTS_LIBRARY_META === $key || 'wp_pattern_sync_status' === $key ) {
+		update_option( 'meiku_charts_library_epoch', wp_generate_uuid4(), false );
+	}
+}
+add_action( 'added_post_meta', 'meiku_charts_library_meta_changed', 10, 3 );
+add_action( 'updated_post_meta', 'meiku_charts_library_meta_changed', 10, 3 );
+add_action( 'deleted_post_meta', 'meiku_charts_library_meta_changed', 10, 3 );
 
 /** Index one page per request/cron turn during installation or an index upgrade. */
 function meiku_charts_library_backfill() {
@@ -335,6 +352,68 @@ function meiku_charts_library_backfill() {
 add_action( 'meiku_charts_library_backfill', 'meiku_charts_library_backfill' );
 
 /**
+ * Only group core edit_post checks when no custom capability callback observes the post ID.
+ */
+function meiku_charts_library_core_permissions() {
+	global $wp_filter;
+	if ( has_filter( 'map_meta_cap' ) || has_filter( 'all' ) ) {
+		return false;
+	}
+	$core = array( 'wp_maybe_grant_install_languages_cap', 'wp_maybe_grant_resume_extensions_caps', 'wp_maybe_grant_site_health_caps' );
+	foreach ( $wp_filter['user_has_cap']->callbacks ?? array() as $callbacks ) {
+		foreach ( $callbacks as $callback ) {
+			if ( ! in_array( $callback['function'], $core, true ) ) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+/** Read placement metadata alongside the live post fields needed by the list. */
+function meiku_charts_library_index_rows() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Read indexed posts without article HTML or unrelated metadata.
+	$records = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT p.ID,p.post_title,p.post_author,p.post_type,p.post_status,p.post_password,p.post_modified_gmt,m.meta_value
+			FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID=m.post_id
+			WHERE m.meta_key=%s AND p.post_status IN ('draft','private','publish','future','pending') ORDER BY p.ID",
+			MEIKU_CHARTS_LIBRARY_META
+		)
+	);
+	$core    = meiku_charts_library_core_permissions();
+	$privacy = (int) get_option( 'wp_page_for_privacy_policy' );
+	$rights  = array();
+	foreach ( $records as $post ) {
+		$id      = (int) $post->ID;
+		$pattern = 'wp_block' === $post->post_type;
+		if ( ( ! $pattern && ! post_type_supports( $post->post_type, 'editor' ) ) || ( $pattern && 'unsynced' === get_post_meta( $id, 'wp_pattern_sync_status', true ) ) ) {
+			continue;
+		}
+		if ( $core && $id !== $privacy && in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+			$key = $post->post_type . '|' . $post->post_status . '|' . (int) ( get_current_user_id() === (int) $post->post_author );
+			if ( ! isset( $rights[ $key ] ) ) {
+				$rights[ $key ] = current_user_can( 'edit_post', $id );
+			}
+			$edit = $rights[ $key ];
+		} else {
+			$edit = current_user_can( 'edit_post', $id );
+		}
+		$usable = $pattern && 'publish' === $post->post_status && '' === $post->post_password;
+		if ( ! $edit && ! $usable ) {
+			continue;
+		}
+		$index = maybe_unserialize( $post->meta_value );
+		unset( $post->meta_value );
+		$items                = 1 === ( $index['version'] ?? 0 ) && is_array( $index['items'] ?? null ) ? $index['items'] : meiku_charts_library_index_post( get_post( $id ), true );
+		$date                 = $post->post_modified_gmt;
+		$post->index_modified = '0000-00-00 00:00:00' !== $date ? strtotime( $date . ' UTC' ) : get_post_timestamp( $id, 'modified' );
+		yield array( $post, $edit, $usable, $items );
+	}
+}
+
+/**
  * Build one entry per parsed spec and expand synced patterns at their use sites.
  *
  * @return array
@@ -344,10 +423,12 @@ function meiku_charts_library_inventory() {
 	$indexed  = 'complete' === get_option( MEIKU_CHARTS_LIBRARY_CURSOR );
 	$posts    = array();
 	$patterns = array();
-	foreach ( meiku_charts_library_posts( $indexed, true ) as list( $post, $edit, $usable ) ) {
-		$items   = meiku_charts_library_index_post( $post );
-		$id      = (int) $post->ID;
-		$pattern = 'wp_block' === $post->post_type;
+	$entries  = $indexed ? meiku_charts_library_index_rows() : meiku_charts_library_posts( false, true );
+	foreach ( $entries as $entry ) {
+		list( $post, $edit, $usable ) = $entry;
+		$items                        = $entry[3] ?? meiku_charts_library_index_post( $post );
+		$id                           = (int) $post->ID;
+		$pattern                      = 'wp_block' === $post->post_type;
 		if ( $usable ) {
 			$patterns[ $id ] = $items;
 		}
@@ -364,7 +445,7 @@ function meiku_charts_library_inventory() {
 			'status'   => $post->post_status,
 			'pattern'  => $pattern,
 			'shared'   => isset( $patterns[ $post->ID ] ) ? (int) $post->ID : 0,
-			'modified' => (int) get_post_timestamp( $post, 'modified' ),
+			'modified' => isset( $post->index_modified ) ? $post->index_modified : (int) get_post_timestamp( $post, 'modified' ),
 		);
 		meiku_charts_library_add( $rows, $items, $patterns, $location, array( $post->ID => true ) );
 	}
@@ -470,14 +551,95 @@ function meiku_charts_has_published_item( $rows ) {
 /**
  * Filter and sort once for the screen and the read-only ability.
  *
- * @param string $search Chart or location title.
- * @param string $filter all, chart, table or draft.
- * @param string $sort modified, oldest or title.
- * @param int    $page Page number, 1-based.
- * @param int    $size Number of results on the page.
+ * @param string      $search Chart or location title.
+ * @param string      $filter all, chart, table or draft.
+ * @param string      $sort modified, oldest or title.
+ * @param int         $page Page number, 1-based.
+ * @param int         $size Number of results on the page.
+ * @param string|null $selected Selected chart key, or null to include every edit link.
  * @return array
  */
-function meiku_charts_library_query( $search, $filter, $sort, $page, $size = 20 ) {
+function meiku_charts_library_query( $search, $filter, $sort, $page, $size = 20, $selected = null ) {
+	$cache_key = 'meiku_charts_list_' . get_current_user_id();
+	$stamp     = meiku_charts_library_page_stamp( array( $search, $filter, $sort, $page, $size ) );
+	$cached    = $stamp ? get_transient( $cache_key ) : false;
+	if ( $cached && $stamp === $cached['stamp'] ) {
+		$result = $cached['result'];
+	} else {
+		$result = meiku_charts_library_page( $search, $filter, $sort, $page, $size );
+		// Keep one bounded page per user. Search terms and page numbers do not create options.
+		if ( $stamp ) {
+			set_transient(
+				$cache_key,
+				array(
+					'stamp'  => $stamp,
+					'result' => $result,
+				),
+				10 * MINUTE_IN_SECONDS
+			);
+		}
+	}
+	$detail = isset( $result['rows'][ $selected ] ) ? $selected : array_key_first( $result['rows'] );
+	$links  = array();
+	foreach ( $result['rows'] as $key => &$row ) {
+		if ( null !== $selected && $key !== $detail ) {
+			continue;
+		}
+		foreach ( $row['locations'] as $id => &$place ) {
+			if ( ! isset( $links[ $id ] ) ) {
+				$links[ $id ] = (string) get_edit_post_link( $id, 'raw' );
+			}
+			$place['edit_url'] = '' !== $links[ $id ] ? add_query_arg( 'meiku-chart-focus', $place['target'], $links[ $id ] ) : '';
+		}
+		unset( $place );
+	}
+	unset( $row );
+	return $result;
+}
+
+/**
+ * Validate the result against live ownership, status, grants and current index generation.
+ *
+ * @param array $args Search, sorting and pagination.
+ */
+function meiku_charts_library_page_stamp( $args ) {
+	global $wpdb;
+	if ( 'complete' !== get_option( MEIKU_CHARTS_LIBRARY_CURSOR ) || ! meiku_charts_library_core_permissions() || has_filter( 'get_post_metadata' ) ) {
+		return false;
+	}
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Small permission projection only, without post content or chart metadata.
+	$posts = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT p.ID,p.post_type,p.post_author,p.post_status,p.post_title,p.post_modified_gmt,p.post_password
+			FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON p.ID=m.post_id WHERE m.meta_key=%s ORDER BY p.ID",
+			MEIKU_CHARTS_LIBRARY_META
+		),
+		ARRAY_N
+	);
+	if ( ! is_array( $posts ) ) {
+		return false;
+	}
+	$types = array();
+	foreach ( array_unique( array_column( $posts, 1 ) ) as $type ) {
+		$object = get_post_type_object( $type );
+		if ( ! $object || ! in_array( $type, array( 'post', 'page', 'wp_block' ), true ) ) {
+			return false;
+		}
+		$types[] = array( $type, $object->map_meta_cap, $object->cap, post_type_supports( $type, 'editor' ) );
+	}
+	return hash( 'sha256', wp_json_encode( array( $posts, $types, $args, get_option( 'meiku_charts_library_epoch' ), wp_get_current_user()->allcaps, is_super_admin(), get_option( 'wp_page_for_privacy_policy' ), determine_locale() ) ) );
+}
+
+/**
+ * Compute one result page from indexed placements.
+ *
+ * @param string $search Search term.
+ * @param string $filter Object type or status.
+ * @param string $sort Sort order.
+ * @param int    $page Page number.
+ * @param int    $size Rows per page.
+ */
+function meiku_charts_library_page( $search, $filter, $sort, $page, $size ) {
 	$size = in_array( $size, array( 20, 50, 100 ), true ) ? $size : 20;
 
 	$counts        = array(
@@ -532,16 +694,8 @@ function meiku_charts_library_query( $search, $filter, $sort, $page, $size = 20 
 	$last  = max( 1, (int) ceil( $total / $size ) );
 	$page  = max( 1, min( $page, $last ) );
 	$slice = array_slice( $rows, ( $page - 1 ) * $size, $size, true );
-	$links = array();
 	foreach ( $slice as &$row ) {
 		$row['summary'] = meiku_charts_library_summary( json_decode( $row['spec'] ) );
-		foreach ( $row['locations'] as $id => &$place ) {
-			if ( ! isset( $links[ $id ] ) ) {
-				$links[ $id ] = (string) get_edit_post_link( $id, 'raw' );
-			}
-			$place['edit_url'] = '' !== $links[ $id ] ? add_query_arg( 'meiku-chart-focus', $place['target'], $links[ $id ] ) : '';
-		}
-		unset( $place );
 	}
 	unset( $row );
 
