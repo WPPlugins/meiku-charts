@@ -285,6 +285,7 @@ function meiku_charts_library_screen() {
 							<a class="button meiku-button-dark" href="<?php echo esc_url( meiku_charts_new_url( true ) ); ?>"><?php esc_html_e( 'Try an example', 'meiku-charts' ); ?></a>
 							<a class="button" href="<?php echo esc_url( meiku_charts_new_url( false, true ) ); ?>"><?php esc_html_e( 'Paste an embed', 'meiku-charts' ); ?></a>
 						</div>
+						<p class="meiku-library-return-tip"><?php esc_html_e( 'Later, fix any chart from your post with Edit chart → Send to WordPress.', 'meiku-charts' ); ?></p>
 					</div>
 				</div>
 				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div>

@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.4.0\n"
+"Project-Id-Version: Meiku Charts 1.4.1\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -228,6 +228,10 @@ msgstr ""
 
 #: editor.js data-editor.js
 msgid "Cancel"
+msgstr ""
+
+#: includes/screens.php
+msgid "Change it in the Meiku Charts maker."
 msgstr ""
 
 #: editor.js block.json
@@ -622,6 +626,10 @@ msgstr ""
 msgid "First rows and column types"
 msgstr ""
 
+#: includes/screens.php
+msgid "Fix a chart without copying code"
+msgstr ""
+
 #: includes/return.php
 msgid "Fix it on our site, then send it back"
 msgstr ""
@@ -632,6 +640,10 @@ msgstr ""
 
 #: includes/screens.php
 msgid "Flat white"
+msgstr ""
+
+#: includes/screens.php
+msgid "Free"
 msgstr ""
 
 #: editor.js
@@ -736,6 +748,10 @@ msgstr ""
 
 #: includes/data-fallback.php
 msgid "Label"
+msgstr ""
+
+#: includes/library-screen.php
+msgid "Later, fix any chart from your post with Edit chart → Send to WordPress."
 msgstr ""
 
 #: includes/screens.php
@@ -914,6 +930,10 @@ msgstr ""
 msgid "On public domains, the script requests a site pass from https://lic.meikucharts.com/h/ followed by the page hostname and, if needed, its parent domains. With a license attribute, it may also request https://meikucharts.com/v1/license with the public site key and hostname."
 msgstr ""
 
+#: includes/screens.php
+msgid "On your post, choose Edit chart → make your changes → Send to WordPress. Use Undo to revert."
+msgstr ""
+
 #: includes/library-screen.php editor.js
 msgid "Open Chart Maker"
 msgstr ""
@@ -944,6 +964,10 @@ msgstr ""
 
 #: editor.js
 msgid "Open the chart maker"
+msgstr ""
+
+#: includes/screens.php
+msgid "Open your post and hover or focus a chart. Choose Edit chart."
 msgstr ""
 
 #: includes/screens.php
@@ -1171,11 +1195,19 @@ msgid "See how it works"
 msgstr ""
 
 #: includes/screens.php
+msgid "See Send to WordPress in Connections"
+msgstr ""
+
+#: includes/screens.php
 msgid "Select the block and open its Maker, or use Replace to preview and apply new embed code."
 msgstr ""
 
 #: data-editor.js
 msgid "Semicolon"
+msgstr ""
+
+#: includes/screens.php
+msgid "Send to WordPress updates the post. Use Undo to bring back the previous chart."
 msgstr ""
 
 #: data-editor.js
@@ -1279,6 +1311,10 @@ msgid "The library could not be loaded. Try searching again."
 msgstr ""
 
 #: includes/screens.php
+msgid "The maker shows the source post and the Send to WordPress button."
+msgstr ""
+
+#: includes/screens.php
 msgid "The Meiku duo compares a spreadsheet with its chart."
 msgstr ""
 
@@ -1322,7 +1358,7 @@ msgstr ""
 msgid "This chart is in a synced pattern. Replacing it here would change other posts. Nothing was changed."
 msgstr ""
 
-#: includes/abilities.php editor.js
+#: includes/abilities.php return.js editor.js
 msgid "This chart is too large for one block (512 KB max)."
 msgstr ""
 

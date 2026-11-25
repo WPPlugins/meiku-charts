@@ -67,8 +67,8 @@
 		observer?.disconnect();
 		root.querySelectorAll( '[data-maker-link]' ).forEach( ( link ) => {
 			const preview = link.closest( '.meiku-library-detail' ).querySelector( '[data-chart-spec]' );
-			const { href } = window.meikuChartsPaste.makerLink( preview.dataset.chartSpec );
 			const edit = link.closest( '.meiku-library-detail' ).querySelector( '[data-return-open]' );
+			const { href } = window.meikuChartsPaste.makerLink( preview.dataset.chartSpec, Boolean( edit ) );
 			if ( edit ) {
 				edit.hidden = ! href;
 				link.hidden = true;

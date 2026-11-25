@@ -268,7 +268,7 @@
 			( typeof cell.text === 'string' && ! cell.text.trim() && ! cell.note ) );
 	}
 
-	function makerLink( storedSpec ) {
+	function makerLink( storedSpec, allowMessage = false ) {
 		let spec;
 		try {
 			spec = JSON.parse( storedSpec );
@@ -285,12 +285,25 @@
 			if ( ! Array.isArray( rows ) || rows.every( ( row ) => Array.isArray( row ) && row.every( emptyTableCell ) ) ) {
 				return { reason: 'unsupported' };
 			}
-			if ( rows.length > 200 ) {
+			if ( rows.length > 200 && ! allowMessage ) {
 				return { reason: 'table_rows' };
 			}
 		} else if ( [ 'dotplot', 'number' ].includes( spec.type ) && Array.isArray( spec.data.series ) &&
 			spec.data.series.some( ( series ) => Array.isArray( series?.values ) && series.values.includes( null ) ) ) {
 			return { reason: 'unsupported' };
+		}
+		const path = isTable ? '/table-maker' : ( makerPaths.get( spec.type ) ?? '/chart-maker' );
+		const maker = 'https://meikucharts.com' + path;
+		function messageLink() {
+			if ( ! allowMessage ) {
+				return { reason: 'too_long', isTable };
+			}
+			const safe = validate( storedSpec );
+			return typeof safe === 'string' ? { href: maker, isTable, spec: safe } : { reason: safe.error, isTable };
+		}
+		// Let the maker explain its row limit and offer the original file.
+		if ( isTable && spec.data.rows.length > 200 ) {
+			return messageLink();
 		}
 		const state = JSON.stringify( {
 			v: 1, d: JSON.stringify( spec ), th: typeof spec.theme === 'string' ? spec.theme : 'editorial',
@@ -298,19 +311,18 @@
 			x: isTable ? { tableSpecVersion: 1 } : { chartSpecVersion: 1 },
 		} );
 		if ( state.length > maxMakerStateBytes ) {
-			return { reason: 'too_long', isTable };
+			return messageLink();
 		}
 		const bytes = new TextEncoder().encode( state );
 		if ( bytes.length > maxMakerStateBytes ) {
-			return { reason: 'too_long', isTable };
+			return messageLink();
 		}
 		let binary = '';
 		for ( const byte of bytes ) {
 			binary += String.fromCharCode( byte );
 		}
 		const encoded = btoa( binary ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
-		const path = isTable ? '/table-maker' : ( makerPaths.get( spec.type ) ?? '/chart-maker' );
-		return { href: 'https://meikucharts.com' + path + '#s=' + encoded, isTable };
+		return { href: maker + '#s=' + encoded, isTable };
 	}
 
 	window.meikuChartsPaste = { parse, validate, scanHtml, classicHtml, makerLink };

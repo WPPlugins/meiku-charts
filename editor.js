@@ -44,10 +44,11 @@
 	}
 
 	function editInMaker( storedSpec, onClick ) {
-		const { href, reason, isTable } = parser.makerLink( storedSpec );
+		const { href, reason, isTable, spec } = parser.makerLink( storedSpec, Boolean( onClick ) );
 		if ( href ) {
 			return el( wp.components.Button, {
-				href, onClick, variant: 'secondary', className: 'meiku-charts-maker', target: '_blank', rel: 'noopener noreferrer',
+				...( spec ? { type: 'button' } : { href, target: '_blank', rel: 'noopener noreferrer' } ),
+				onClick, variant: 'secondary', className: 'meiku-charts-maker',
 			}, makerIcon( isTable ),
 			isTable ? __( 'Edit in Table maker', 'meiku-charts' ) : __( 'Edit in Chart maker', 'meiku-charts' ),
 			externalArrow(),
@@ -55,7 +56,9 @@
 			);
 		}
 		let messageText = __( 'This chart or table can’t open in the maker.', 'meiku-charts' );
-		if ( reason === 'too_long' ) {
+		if ( reason === 'too-large' ) {
+			messageText = __( 'This chart is too large for one block (512 KB max).', 'meiku-charts' );
+		} else if ( reason === 'too_long' ) {
 			messageText = isTable ? __( 'This table is too large to open from a link.', 'meiku-charts' )
 				: __( 'This chart is too large to open from a link.', 'meiku-charts' );
 		} else if ( reason === 'table_rows' ) {

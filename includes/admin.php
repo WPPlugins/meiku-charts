@@ -80,7 +80,7 @@ function meiku_charts_admin_style( $hook ) {
 		return;
 	}
 	$file          = dirname( __DIR__ ) . '/meiku-charts.php';
-	$asset_version = '1.4.0';
+	$asset_version = '1.4.1';
 	wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array( 'meiku-charts-font' ), $asset_version );
 	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
 	if ( 'toplevel_page_meiku-charts-library' === $hook ) {

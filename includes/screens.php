@@ -334,6 +334,31 @@ function meiku_charts_admin_ai() {
 				</div>
 			</details>
 		</section>
+		<section id="meiku-send-to-wordpress" class="meiku-panel meiku-section meiku-return-guide" aria-labelledby="meiku-return-guide-title">
+			<div class="meiku-section-title">
+				<?php meiku_charts_admin_icon( 'chart.svg', 36 ); ?>
+				<div>
+					<p class="meiku-eyebrow"><span class="meiku-badge"><?php esc_html_e( 'Free', 'meiku-charts' ); ?></span></p>
+					<h2 id="meiku-return-guide-title"><?php esc_html_e( 'Fix a chart without copying code', 'meiku-charts' ); ?></h2>
+				</div>
+			</div>
+			<div class="meiku-return-guide-body">
+				<ol class="meiku-return-steps" role="list">
+					<li><span class="dashicons dashicons-edit" aria-hidden="true"></span>
+						<span><?php esc_html_e( 'Open your post and hover or focus a chart. Choose Edit chart.', 'meiku-charts' ); ?></span></li>
+					<li><span class="dashicons dashicons-chart-bar" aria-hidden="true"></span>
+						<span><?php esc_html_e( 'Change it in the Meiku Charts maker.', 'meiku-charts' ); ?></span></li>
+					<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
+						<span><?php esc_html_e( 'Send to WordPress updates the post. Use Undo to bring back the previous chart.', 'meiku-charts' ); ?></span></li>
+				</ol>
+				<?php $plugin_file = dirname( __DIR__ ) . '/meiku-charts.php'; ?>
+				<picture>
+					<source media="(max-width: 782px)" width="390" height="192" srcset="<?php echo esc_url( plugins_url( 'images/send-to-wordpress-mobile.webp', $plugin_file ) ); ?>">
+					<img src="<?php echo esc_url( plugins_url( 'images/send-to-wordpress.webp', $plugin_file ) ); ?>" width="936" height="101" loading="lazy" decoding="async"
+						alt="<?php esc_attr_e( 'The maker shows the source post and the Send to WordPress button.', 'meiku-charts' ); ?>">
+				</picture>
+			</div>
+		</section>
 		<p class="meiku-charts-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
 	</div>
 	<?php
@@ -435,7 +460,7 @@ function meiku_charts_help_screen() {
 	}
 	$answers = array(
 		array( __( 'Add a chart or table', 'meiku-charts' ), __( 'Insert a Meiku Chart block in a post or page. Paste your embed code or try an example. Preview the result before publishing.', 'meiku-charts' ) ),
-		array( __( 'Edit an existing chart', 'meiku-charts' ), __( 'Select the block and open its Maker, or use Replace to preview and apply new embed code.', 'meiku-charts' ) ),
+		array( __( 'Edit an existing chart', 'meiku-charts' ), __( 'On your post, choose Edit chart → make your changes → Send to WordPress. Use Undo to revert.', 'meiku-charts' ), 'return' ),
 		array( __( 'Use the classic editor or a page builder', 'meiku-charts' ), __( 'In the classic editor or a page builder, place the embed code or JSON inside [meiku_chart]…[/meiku_chart].', 'meiku-charts' ) ),
 		array( __( 'Check what an AI assistant can edit', 'meiku-charts' ), __( 'Your assistant uses your editing permissions. Review the post before publishing.', 'meiku-charts' ) ),
 	);
@@ -449,10 +474,18 @@ function meiku_charts_help_screen() {
 		<div class="meiku-connections-grid">
 			<section class="meiku-panel meiku-section" aria-labelledby="meiku-help-common">
 				<h2 id="meiku-help-common"><?php esc_html_e( 'Common tasks', 'meiku-charts' ); ?></h2>
-				<?php foreach ( $answers as list( $question, $answer ) ) : ?>
+				<?php foreach ( $answers as $task ) : ?>
 					<details class="meiku-disclosure">
-						<summary><?php echo esc_html( $question ); ?></summary>
-						<p><?php echo esc_html( $answer ); ?></p>
+						<summary><?php echo esc_html( $task[0] ); ?></summary>
+						<p><?php echo esc_html( $task[1] ); ?></p>
+						<?php if ( 'return' === ( $task[2] ?? '' ) ) : ?>
+							<p><?php esc_html_e( 'Select the block and open its Maker, or use Replace to preview and apply new embed code.', 'meiku-charts' ); ?></p>
+							<?php if ( current_user_can( 'manage_options' ) ) : ?>
+								<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-connections#meiku-send-to-wordpress' ) ); ?>">
+									<?php esc_html_e( 'See Send to WordPress in Connections', 'meiku-charts' ); ?>
+								</a></p>
+							<?php endif; ?>
+						<?php endif; ?>
 					</details>
 				<?php endforeach; ?>
 			</section>

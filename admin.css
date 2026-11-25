@@ -133,6 +133,46 @@
 	margin-block-end: 16px;
 }
 
+.meiku-return-guide { grid-column: 1 / -1; scroll-margin-top: 56px; }
+.meiku-return-guide-body {
+	display: grid;
+	grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr);
+	gap: 18px;
+	align-items: center;
+}
+.meiku-return-guide picture { min-width: 0; }
+.meiku-return-guide picture img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+}
+.meiku-return-steps {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.meiku-return-steps li {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr);
+	align-items: start;
+	gap: 10px;
+	margin: 0;
+	padding: 12px;
+	border: 1px solid var(--meiku-line);
+	border-radius: 8px;
+	color: var(--meiku-ink);
+}
+.meiku-return-steps .dashicons { color: var(--meiku-muted); }
+.meiku-admin .meiku-intro-copy > .meiku-library-return-tip {
+	margin-block: 12px 0;
+	color: var(--meiku-muted);
+	font-size: 13px;
+}
+
 .meiku-directory { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .meiku-directory a {
 	display: grid;
@@ -248,7 +288,7 @@
 }
 
 @media screen and (max-width: 782px) {
-	.meiku-connections-grid { grid-template-columns: minmax(0, 1fr); }
+	.meiku-connections-grid, .meiku-return-guide-body { grid-template-columns: minmax(0, 1fr); }
 	.meiku-admin { margin-inline: 10px; }
 	.meiku-screen-heading { margin-block: 22px 16px; }
 }

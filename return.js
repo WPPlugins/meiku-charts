@@ -48,8 +48,11 @@
 	}
 
 	async function open( spec, context, receive ) {
-		const { href } = window.meikuChartsPaste.makerLink( spec );
+		const { href, spec: messageSpec, reason } = window.meikuChartsPaste.makerLink( spec, true );
 		if ( ! href ) {
+			if ( reason === 'too-large' ) {
+				notice( __( 'This chart is too large for one block (512 KB max).', 'meiku-charts' ), context.edit );
+			}
 			return;
 		}
 		const bytes = crypto.getRandomValues( new Uint8Array( 16 ) );
@@ -64,8 +67,13 @@
 			[ publicFields.chart, publicFields.version ] = await Promise.all( [ fingerprint( spec ), fingerprint( postContent ) ] );
 		}
 		if ( child ) {
-			requests.set( id, { child, context, receive } );
-			child.location.replace( href + '&wp=' + encodeURIComponent( JSON.stringify( { ...publicFields, id, origin: location.origin } ) ) );
+			requests.set( id, { child, context, receive, messageSpec } );
+			const publicContext = { ...publicFields, id, origin: location.origin };
+			if ( messageSpec ) {
+				publicContext.transport = 'message';
+			}
+			const fragment = messageSpec ? '#wp=' : '&wp=';
+			child.location.replace( href + fragment + encodeURIComponent( JSON.stringify( publicContext ) ) );
 		}
 	}
 
@@ -81,7 +89,11 @@
 		const { context, child } = job;
 		const reply = ( type, fields = {} ) => child.postMessage( { type, id: data.id, ...fields }, origin );
 		if ( data.type === 'meiku:ready' ) {
-			reply( 'meiku:connected', { license: context.license || '' } );
+			const fields = { license: context.license || '' };
+			if ( job.messageSpec ) {
+				fields.spec = job.messageSpec;
+			}
+			reply( 'meiku:connected', fields );
 			return;
 		}
 		if ( data.type !== 'meiku:update' || job.busy || typeof data.content !== 'string' ) {

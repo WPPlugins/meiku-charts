@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,12 +12,12 @@ Bar, line and pie charts, graphs and live data tables. Ask ChatGPT or Claude for
 
 == Description ==
 
-Meiku Charts (MeikuCharts) is a chart maker, graph maker and table plugin in one block. Ask ChatGPT or Claude to chart your numbers, then paste the answer into a Meiku Chart block. Preview animated charts, graphs and live data tables while you write.
+Meiku Charts (MeikuCharts) makes animated charts, graphs and live tables. Ask ChatGPT or Claude to chart your data, then paste the answer into a Meiku Chart block.
 
 Readers hover to see values, sort and search tables, or press "Chart this column".
 
-You can also paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or choose an example. Files stay in your browser.
-Open a chart or table in its maker from a post, All charts or the block editor. Send it back to update that placement, with a preview and Undo.
+Paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or try an example. Files stay in your browser.
+On a published post, choose Edit chart, make your changes, then Send to WordPress. Preview the update and use Undo if needed. All charts and the block editor also open the maker.
 
 Watch the walkthrough:
 
@@ -35,11 +35,11 @@ Choose from 26 chart types and a live table:
 * Use grids with heatmaps, status matrices, or live data tables.
 * Follow flows with Sankey diagrams.
 
-See every type with real data: https://meikucharts.com/examples.
+Browse examples: https://meikucharts.com/examples.
 
 = Tables people actually use =
 
-Readers sort, filter, search, and turn pages. Bars highlight larger numbers. On phones, the first column stays pinned while scrolling.
+Readers sort, filter, search, and turn pages. Bars highlight larger numbers. On phones, the first column stays pinned.
 
 = Works with your AI assistant =
 
@@ -55,7 +55,7 @@ Your assistant can also add charts to WordPress itself:
 2. Connect your assistant to WordPress with an account that can edit the post.
 3. Ask it to add charts to a post and say where. Review before publishing.
 
-Other AI apps can use https://meikucharts.com/mcp. Meiku Charts → Connections has setup status and prompts to copy. AI access depends on your provider. Adapter guide: https://learn.wordpress.org/lesson/the-mcp-adapter/
+For other AI apps use https://meikucharts.com/mcp. Find setup status and sample prompts under Connections. Adapter guide: https://learn.wordpress.org/lesson/the-mcp-adapter/
 
 = Read and update charts with AI =
 
@@ -228,9 +228,14 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 14. Connections brings together AI setup, Google Sheets guidance and a sample credit preview.
 15. Find charts and tables on the left, then preview the one you choose and open its post or Maker.
 16. On a phone, open a chart or table for a full preview and return to the same list.
-17. Check column types and preview your spreadsheet as a live table before inserting it.
+17. Check column types and preview the live table before inserting it.
+18. Edit a chart on your post, then send it back to WordPress.
 
 == Changelog ==
+
+= 1.4.1 =
+* Discover Send to WordPress in Connections, Help, and All charts.
+* Open large specs without putting the data in the URL.
 
 = 1.4.0 =
 * Edit chart on your post opens it on Meiku Charts; Send to WordPress updates the post, with Undo.
