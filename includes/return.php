@@ -164,7 +164,8 @@ function meiku_charts_return_save( $request ) {
 		return meiku_charts_return_stale();
 	}
 	if ( isset( $request['undo'] ) ) {
-		$revision = wp_get_post_revision( $request['undo'] );
+		$revision_id = (int) $request['undo'];
+		$revision = wp_get_post_revision( $revision_id );
 		if ( ! $revision || (int) $revision->post_parent !== $id || ! hash_equals( meiku_charts_return_signature( $id, $revision->ID, $version, hash( 'sha256', $revision->post_content ) ), (string) $request['signature'] ) ) {
 			return meiku_charts_return_stale();
 		}

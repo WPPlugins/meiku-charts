@@ -17,10 +17,22 @@ function meiku_charts_move_html( $html, $title ) {
 	$table = $tables->item( 0 );
 	$data = array();
 	$occupied = array();
-	$head = false;
-	foreach ( $table->getElementsByTagName( 'tr' ) as $r => $tr ) {
+	$head = 0;
+	$has_thead = $table->getElementsByTagName( 'thead' )->length > 0;
+	$ordered = array();
+	$foot = array();
+	foreach ( $table->getElementsByTagName( 'tr' ) as $tr ) {
+		if ( 'tfoot' === $tr->parentNode->nodeName ) {
+			$foot[] = $tr;
+		} else {
+			$ordered[] = $tr;
+		}
+	}
+	foreach ( array_merge( $ordered, $foot ) as $r => $tr ) {
 		$row = array();
 		$c = 0;
+		$all_headers = true;
+		$has_group = false;
 		foreach ( $tr->childNodes as $cell ) {
 			if ( ! in_array( $cell->nodeName, array( 'td', 'th' ), true ) ) {
 				continue;
@@ -29,12 +41,14 @@ function meiku_charts_move_html( $html, $title ) {
 				$row[] = '#rowspan#';
 				++$c;
 			}
-			$head = $head || ( 0 === $r && 'th' === $cell->nodeName );
+			$column_header = 'columnheader' === $cell->getAttribute( 'role' ) || 'th' === $cell->nodeName;
+			$all_headers = $all_headers && $column_header && ! in_array( $cell->getAttribute( 'scope' ), array( 'row', 'rowgroup' ), true );
+			$has_group = $has_group || (int) $cell->getAttribute( 'colspan' ) > 1;
 			$value = '';
 			foreach ( $cell->childNodes as $node ) {
 				$value .= $dom->saveHTML( $node );
 			}
-			$span = min( 13, max( 1, (int) $cell->getAttribute( 'colspan' ) ) );
+			$span = min( 1000, max( 1, (int) $cell->getAttribute( 'colspan' ) ) );
 			for ( $j = 0; $j < $span; ++$j, ++$c ) {
 				$row[] = $j ? '#colspan#' : $value;
 				$occupied[ $c ] = $r + max( 1, (int) $cell->getAttribute( 'rowspan' ) );
@@ -43,6 +57,9 @@ function meiku_charts_move_html( $html, $title ) {
 		while ( isset( $occupied[ $c ] ) && $occupied[ $c ] > $r ) {
 			$row[] = '#rowspan#';
 			++$c;
+		}
+		if ( $head === $r && $row && 'tfoot' !== $tr->parentNode->nodeName && ( 'thead' === $tr->parentNode->nodeName || ( ! $has_thead && ( $all_headers || $has_group ) ) ) ) {
+			++$head;
 		}
 		$data[] = $row;
 	}
@@ -58,6 +75,7 @@ function meiku_charts_move_placements( $post ) {
 	$occurrences = array();
 	$parser = new WP_Block_Parser();
 	$parser->document = $text;
+	$parser->offset = 0;
 	$stack = array();
 	$last = 0;
 	$add = static function ( $start, $len, $id, $html, $overrides = false ) use ( &$items, &$occurrences, $post, $text ) {

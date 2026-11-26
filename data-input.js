@@ -4,7 +4,7 @@
 ( function() {
 	'use strict';
 
-	const currencies = { $: 'USD', '€': 'EUR', '£': 'GBP' };
+	const currencies = { $: 'USD', '€': 'EUR', '£': 'GBP', '₽': 'RUB' };
 	const dotRegions = [ '419', 'BR', 'BZ', 'CU', 'DO', 'GT', 'HN', 'MX', 'NI', 'PA', 'PE', 'PR', 'SV', 'US' ];
 	const words = {
 		yes: 'yes|y|✓|✔|true|included|supported|available|ok|ja|sí|да',
@@ -25,12 +25,12 @@
 	function readNumber( input, locale = 'en' ) {
 		const text = input.trim().replace( /−/g, '-' );
 		const region = /^[a-z]+(?:-[a-z]{4})?-([a-z]{2}|\d{3})(?:-|$)/i.exec( locale )?.[ 1 ].toUpperCase();
-		const comma = /^de\b/i.test( locale ) || ( /^es\b/i.test( locale ) && ! dotRegions.includes( region ) );
+		const comma = /^(?:de|ru)\b/i.test( locale ) || ( /^es\b/i.test( locale ) && ! dotRegions.includes( region ) );
 		const grouping = /^([+-]?)0+([.,]|[ \u00a0\u202f]+)\d{3}(?!\d)([.,](?=\d))?/.exec( text );
 		if ( grouping && ( ! '.,'.includes( grouping[ 2 ] ) || grouping[ 3 ] || ( grouping[ 2 ] === '.' ) === comma ) ) {
 			return null;
 		}
-		const localized = /^(?:de|es)\b/i.test( locale );
+		const localized = /^(?:de|es|ru)\b/i.test( locale );
 		let value = text.replace( /[\u00a0\u202f]/g, ' ' );
 		if ( comma && /^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test( value ) ) {
 			value = value.replace( /\./g, '' ).replace( ',', '.' );
@@ -55,17 +55,20 @@
 
 	function numberCell( raw, locale ) {
 		const accounting = /^\(([^()]+)\)$/.exec( raw );
-		const match = /^([+\-−]?)\s*([$€£]?)\s*([+\-−]?\d[\d., \u00a0\u202f]*)\s*([$€£%]?)$/.exec( ( accounting?.[ 1 ] || raw ).trim() );
+		const match = /^([+\-−]?)\s*([$€£₽]?)\s*([+\-−]?\d[\d., \u00a0\u202f]*)\s*([$€£₽%]?)$/.exec( ( accounting?.[ 1 ] || raw ).trim() );
 		if ( ! match || ( match[ 2 ] && match[ 4 ] ) || ( match[ 1 ] && /^[+\-−]/.test( match[ 3 ] ) ) ||
 			( accounting && ( match[ 1 ] || /^[+\-−]/.test( match[ 3 ] ) ) ) ) {
 			return null;
 		}
-		const value = readNumber( match[ 1 ] + match[ 3 ].trim(), locale );
+		const digits = match[ 1 ] + match[ 3 ].trim();
+		// A single comma followed by four or more decimals cannot be a thousands separator.
+		const decimalPrice = ( match[ 2 ] || match[ 4 ] ) && /^[+\-−]?\d+,\d{4,}$/.test( digits );
+		const value = readNumber( decimalPrice ? digits.replace( ',', '.' ) : digits, locale );
 		if ( value === null ) {
 			return null;
 		}
 		const symbol = match[ 2 ] || match[ 4 ];
-		const types = { '%': 'percent', $: 'currency', '€': 'currency', '£': 'currency' };
+		const types = { '%': 'percent', $: 'currency', '€': 'currency', '£': 'currency', '₽': 'currency' };
 		return {
 			value: accounting ? -value : value,
 			type: types[ symbol ] || 'number',
@@ -181,6 +184,54 @@
 		return best;
 	}
 
+	function inferMoveColumn( values, locale, name, index, part ) {
+		const present = values.map( ( value ) => value.trim() ).filter( Boolean );
+		const key = nameKey( String( name ).replace( /([a-z])([A-Z])/g, '$1 $2' ) );
+		const identifier = /(?:^|[\s_.-])(?:id|identifier|code|sku|zip|postal|postcode|plz|арт(икул)?|индекс|код|código|kennung|artikelnummer)(?:$|[\s_.-])/u.test( key ) ||
+			/^(rownames|row names|row number|rownum|zipcode|postalcode|productid|№|номер)$/u.test( key );
+		const years = index === 0 && present.length && present.every( ( value ) => /^(?:1[0-9]|20|21)\d{2}$/.test( value ) );
+		const sequence = values.length >= 2 && ( values[ 0 ] === '1' || ( part > 0 && index === 0 ) ) &&
+			values.every( ( value, i ) => value === String( Number( values[ 0 ] ) + i ) );
+		if ( identifier || years || sequence ) {
+			return { type: 'text' };
+		}
+		const marks = present.map( currencyMark );
+		if ( marks.some( Boolean ) ) {
+			const first = marks[ 0 ];
+			if ( first && marks.every( ( mark ) => mark && mark.affix === first.affix && numberCell( mark.number, locale ) ) ) {
+				return { type: 'currency', format: first.affix };
+			}
+			return { type: 'text' };
+		}
+		return inferColumn( values, locale );
+	}
+
+	const currencyCodes = new Set( typeof Intl.supportedValuesOf === 'function'
+		? Intl.supportedValuesOf( 'currency' ) : [ 'USD', 'EUR', 'GBP', 'RUB', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'INR' ] );
+
+	function currencyMark( raw ) {
+		const wrapped = /^\(([^()]+)\)$/.exec( raw.trim() );
+		const text = ( wrapped?.[ 1 ] || raw ).trim();
+		const prefix = /^([+−-]?)([A-Z]{1,3}\p{Sc}|\p{Sc}|[A-Z]{3})([\s\u202f]*)([+−-]?\d[\d.,\s]*)$/u.exec( text );
+		const suffix = /^([+−-]?\d[\d.,\s]*?)([\s\u202f]*)([A-Z]{1,3}\p{Sc}|\p{Sc}|[A-Z]{3})$/u.exec( text );
+		if ( ! prefix && ! suffix ) {
+			return null;
+		}
+		const mark = prefix ? prefix[ 2 ] : suffix[ 3 ];
+		if ( /^[A-Z]{3}$/.test( mark ) && ! currencyCodes.has( mark ) ) {
+			return null;
+		}
+		const pair = prefix ? [ mark + prefix[ 3 ], '' ] : [ '', suffix[ 2 ] + mark ];
+		if ( pair.some( ( side ) => side.length > 12 || /[\x00-\x1f\x7f]/.test( side ) ) ) {
+			return null;
+		}
+		let number = prefix ? prefix[ 1 ] + prefix[ 4 ] : suffix[ 1 ];
+		if ( /^[+−-]?\d+,\d{4,}$/.test( number ) ) {
+			number = number.replace( ',', '.' );
+		}
+		return { number: wrapped ? '(' + number + ')' : number, affix: 'affix:' + JSON.stringify( pair ) };
+	}
+
 	function inferColumn( values, locale ) {
 		const present = values.map( ( value ) => value.trim() ).filter( Boolean );
 		if ( present.length && present.every( ( value ) => statusCell( value ) ) ) {
@@ -189,6 +240,9 @@
 		const entries = present.filter( ( value ) => statusCell( value )?.status !== 'na' );
 		if ( entries.length && entries.every( dateCell ) ) {
 			return { type: 'date' };
+		}
+		if ( entries.some( ( value ) => /^0\d/.test( value ) || /^\d{16,}$/.test( value ) ) ) {
+			return { type: 'text' };
 		}
 		const numbers = entries.map( ( value ) => numberCell( value, locale ) );
 		if ( numbers.length && numbers.filter( Boolean ).length / numbers.length >= 0.6 ) {
@@ -319,5 +373,5 @@
 			alternate.records.every( ( row ) => row.cells.length === width ) ? 'ambiguous' : '';
 	}
 
-	window.meikuChartsData = { read, readNumber, numberCell, statusCell, dateCell, nameKey, columnSpec, convert, table, rectangle, spreadsheet, uncertain };
+	window.meikuChartsData = { inferMoveColumn, currencyMark, inferColumn, read, readNumber, numberCell, statusCell, dateCell, nameKey, columnSpec, convert, table, rectangle, spreadsheet, uncertain };
 }() );

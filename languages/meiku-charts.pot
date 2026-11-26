@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.6.0\n"
+"Project-Id-Version: Meiku Charts 1.7.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -1740,4 +1740,28 @@ msgid "Go to All charts"
 msgstr ""
 
 msgid "View post"
+msgstr ""
+
+msgid "Formula shows as text (%s)."
+msgstr ""
+
+msgid "Merged cells: the value is repeated in each cell."
+msgstr ""
+
+msgid "An image has no alternative text."
+msgstr ""
+
+msgid "Split into %d tables. Each part repeats the headings and the first column."
+msgstr ""
+
+msgid "Text formatting is simplified."
+msgstr ""
+
+msgid "Find tables again to review the latest data."
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Part %1$d of %2$d"
 msgstr ""

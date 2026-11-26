@@ -363,3 +363,12 @@
 	.meiku-move-footer { padding:6px; }
 	.meiku-move-steps { gap:6px 12px; }
 }
+
+.meiku-move-previews details { container-type: inline-size; }
+.meiku-move-type-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 14px; margin-block: 8px; }
+.meiku-move-type-grid label { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.meiku-move-type-grid label span { min-width: 0; overflow-wrap: anywhere; }
+.meiku-move-type-grid select { min-height: 44px; max-width: 65%; }
+@container (min-width: 340px) { .meiku-move-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 620px) { .meiku-move-type-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .meiku-move-type-grid { grid-template-columns: minmax(0, 1fr); } }

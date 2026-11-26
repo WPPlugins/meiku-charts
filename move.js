@@ -89,9 +89,47 @@
 		}
 		return byPost;
 	}
+	const rawCache = new Map();
+	async function rawPreview( item ) {
+		if ( rawCache.get( item.key )?.stamp !== item.stamp ) {
+			const data = await request( 'move/preview', { key: item.key, post: Number( Object.keys( item.places )[ 0 ] || 0 ) } );
+			if ( data.stamp !== item.stamp ) {
+				throw new Error( __( 'Find tables again to review the latest data.', 'meiku-charts' ) );
+			}
+			rawCache.clear();
+			rawCache.set( item.key, data );
+		}
+		return rawCache.get( item.key );
+	}
+	function columnPlans( item, raw ) {
+		const api = window.meikuChartsData;
+		return ( raw.parts?.length ? raw.parts : [ raw.spec ] ).map( ( spec, part ) => spec.data.columns.map( ( name, index ) => {
+			const values = spec.data.rows.map( ( row ) => String( row[ index ] ?? '' ) );
+			const inferred = api.inferMoveColumn( values, meikuMove.locale, name, index, part );
+			const type = item.types?.[ part + ':' + index ] || inferred.type;
+			const column = { type, format: inferred.format };
+			if ( type !== 'currency' && ! values.every( ( value ) => api.convert( value, column, meikuMove.locale ) !== undefined ) ) {
+				return { type: 'text' };
+			}
+			const statuses = Object.create( null );
+			for ( const rawValue of values ) {
+				const value = rawValue.trim();
+				const cell = api.statusCell( value );
+				if ( cell && ( type === 'status' || cell.status === 'na' ) ) {
+					statuses[ value ] = cell.status;
+				}
+			}
+			return { ...column, statuses };
+		} ) );
+	}
 	async function preview( parent, item ) {
 		parent.replaceChildren();
-		const response = await request( 'move/preview', { key: item.key, post: Number( Object.keys( item.places )[ 0 ] || 0 ) } );
+		const raw = await rawPreview( item );
+		const plans = columnPlans( item, raw );
+		const response = await request( 'move/preview', { key: item.key, post: Number( Object.keys( item.places )[ 0 ] || 0 ), plans } );
+		if ( response.stamp !== item.stamp ) {
+			throw new Error( __( 'Find tables again to review the latest data.', 'meiku-charts' ) );
+		}
 		const grid = node( 'div', '', parent, 'meiku-move-previews' );
 		const before = node( 'section', '', grid );
 		node( 'h3', __( 'Before', 'meiku-charts' ), before );
@@ -122,12 +160,52 @@
 		}
 		const after = node( 'section', '', grid );
 		node( 'h3', __( 'After', 'meiku-charts' ), after );
-		if ( response.spec ) {
+		const parts = response.parts?.length ? response.parts : [ response.spec ].filter( Boolean );
+		for ( const [ part, spec ] of parts.entries() ) {
+			if ( parts.length > 1 ) {
+				/* translators: 1: Current part, 2: Total parts. */
+				node( 'h4', sprintf( __( 'Part %1$d of %2$d', 'meiku-charts' ), part + 1, parts.length ), after );
+			}
+			const fields = node( 'details', '', after );
+			node( 'summary', __( 'Column types', 'meiku-charts' ), fields );
+			const controls = node( 'div', '', fields, 'meiku-move-type-grid' );
+			for ( const [ index, column ] of spec.data.columns.entries() ) {
+				const label = node( 'label', '', controls );
+				node( 'span', column.name || column, label );
+				const select = node( 'select', '', label );
+				const types = { text: __( 'Text', 'meiku-charts' ), number: __( 'Number', 'meiku-charts' ), status: __( 'Status', 'meiku-charts' ) };
+				const labels = { ...types, currency: __( 'Currency', 'meiku-charts' ), percent: __( 'Percent', 'meiku-charts' ), date: __( 'Date', 'meiku-charts' ) };
+				const key = part + ':' + index;
+				const current = plans[ part ][ index ].type;
+				select.dataset.column = key;
+				node( 'option', item.types?.[ key ] ? __( 'Automatic', 'meiku-charts' ) : labels[ current ], select ).value = 'auto';
+				for ( const [ value, text ] of Object.entries( types ) ) {
+					if ( value !== current || item.types?.[ key ] ) {
+						node( 'option', text, select ).value = value;
+					}
+				}
+				select.value = item.types?.[ key ] ? current : 'auto';
+				select.onchange = async () => {
+					item.types ||= {};
+					if ( select.value === 'auto' ) {
+						delete item.types[ key ];
+					} else {
+						item.types[ key ] = select.value;
+					}
+					persist();
+					await preview( parent, item );
+					const next = parent.querySelector( 'select[data-column="' + key + '"]' );
+					if ( next ) {
+						next.closest( 'details' ).open = true;
+						next.focus();
+					}
+				};
+			}
 			const host = node( 'live-chart', '', after );
 			const script = node( 'script', '', host );
 			script.type = 'application/json';
-			script.textContent = JSON.stringify( response.spec );
-			host.spec = response.spec;
+			script.textContent = JSON.stringify( spec );
+			host.spec = spec;
 			const credit = node( 'p', '', after, 'meiku-move-credit' );
 			node( 'small', __( 'Made with Meiku Charts', 'meiku-charts' ), credit );
 			node( 'span', 'Pro', credit, 'meiku-badge meiku-badge-pro' );
@@ -216,6 +294,9 @@
 				const changes = node( 'ul', '', card, 'meiku-move-loss' );
 				item.loss.forEach( ( loss ) => node( 'li', loss, changes ) );
 			}
+			if ( item.formatting ) {
+				node( 'p', __( 'Text formatting is simplified.', 'meiku-charts' ), card );
+			}
 			if ( item.gets.length ) {
 				/* translators: %s: List of available table features. */
 				node( 'p', sprintf( __( 'Gets: %s', 'meiku-charts' ), item.gets.join( ', ' ) ), card, 'meiku-move-gets' );
@@ -247,17 +328,21 @@
 	}
 	async function apply( mode ) {
 		const items = selected();
+		const plans = {};
+		for ( const item of items ) {
+			plans[ item.key ] = columnPlans( item, await rawPreview( item ) );
+		}
 		const result = { tables: items.length, posts: 0, placements: {} };
 		if ( mode === 'copy' ) {
 			for ( const item of items ) {
-				await request( 'move/apply', { action: 'copy', key: item.key, stamp: item.stamp, again: !! item.moved, post: Number( Object.keys( item.places )[ 0 ] || 0 ) } );
+				await request( 'move/apply', { action: 'copy', plans: plans[ item.key ], key: item.key, stamp: item.stamp, again: !! item.moved, post: Number( Object.keys( item.places )[ 0 ] || 0 ) } );
 				item.moved = true;
 				item.selected = false;
 				persist();
 			}
 		} else {
 			for ( const [ id, group ] of Object.entries( groups() ) ) {
-				const receipt = await request( 'move/apply', { action: 'replace', post: Number( id ), version: group.version, selected: group.selected } );
+				const receipt = await request( 'move/apply', { action: 'replace', post: Number( id ), version: group.version, selected: group.selected, plans: Object.fromEntries( Object.keys( group.selected ).map( ( key ) => [ key, plans[ key ] ] ) ) } );
 				state.undo[ id ] = { ...receipt, title: group.title };
 				state.displayTables = state.displayTables || {};
 				state.displayTables[ receipt.signature ] = Object.keys( group.selected ).map( ( key ) => state.items[ key ].title );

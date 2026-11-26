@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Bar, line and pie charts, graphs and live data tables. Ask ChatGPT or Claude for
 
 Meiku Charts (MeikuCharts) makes animated charts, graphs and live tables. Ask ChatGPT or Claude to chart your data, then paste the answer into a Meiku Chart block.
 
-Move tables from other table plugins and WordPress Table blocks — see what changes before anything is touched.
+Preview and move tables from other plugins or WordPress Table blocks.
 
 Paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or try an example. Files stay in your browser.
 On a published post, choose Edit chart, make your changes, then Send to WordPress. Preview the update and use Undo if needed. All charts and the block editor also open the maker.
@@ -230,9 +230,12 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 17. Check column types and preview the live table before inserting it.
 18. Edit a chart on your post, then send it back to WordPress.
 
-19. Review tables before moving them. See which ones move as is, what changes, and which need editing first.
+19. Review tables and preview changes before moving them.
 
 == Changelog ==
+
+= 1.7.0 =
+* Split large tables and preserve merged values, formulas and image labels.
 
 = 1.6.0 =
 

@@ -2,6 +2,8 @@
 /** Migration endpoints. The browser submits placement IDs and review hashes, never replacement HTML. */
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/move-types.php';
+
 function meiku_charts_move_post( $id ) {
 	$post = $id ? get_post( $id ) : null;
 	if ( ! $post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || ! current_user_can( 'edit_post', $id ) ) {
@@ -16,6 +18,7 @@ function meiku_charts_move_entry( $post, $item ) {
 		return null;
 	}
 	if ( ! empty( $item['overrides'] ) ) {
+		unset( $entry['parts'] );
 		$entry['spec'] = null;
 		$entry['reason'] = __( 'Remove custom embed parameters and review this table again.', 'meiku-charts' );
 	}
@@ -91,7 +94,8 @@ function meiku_charts_move_scan( $req ) {
 			if ( ! $entry ) {
 				continue;
 			}
-			unset( $entry['spec'] );
+			$entry['partCount'] = count( $entry['parts'] ?? array() );
+			unset( $entry['spec'], $entry['parts'] );
 			$entry['widgets'] = $widgets[ $entry['key'] ] ?? array();
 			$entry['post'] = $source ? 0 : (int) $id;
 			$entry['location'] = $source ? '' : $post->post_title;
@@ -152,10 +156,35 @@ function meiku_charts_move_preview( $req ) {
 	if ( $item['id'] && defined( 'TABLEPRESS__FILE__' ) ) {
 		$styles[] = plugins_url( is_rtl() ? 'css/build/default-rtl.css' : 'css/build/default.css', TABLEPRESS__FILE__ );
 	}
-	return array( 'original' => wp_kses_post( $html ), 'styles' => $styles, 'spec' => $entry['spec'], 'stamp' => $entry['stamp'] );
+	if ( ! empty( $req['plans'] ) ) {
+		$entry = meiku_charts_move_review_types( $entry, $req['plans'] );
+	}
+	return array( 'original' => wp_kses_post( $html ), 'styles' => $styles, 'parts' => $entry['parts'] ?? array(), 'spec' => $entry['spec'], 'stamp' => $entry['stamp'] );
+}
+
+function meiku_charts_move_review_types( $entry, $plans ) {
+	if ( ! empty( $entry['parts'] ) ) {
+		foreach ( $entry['parts'] as $i => $part ) {
+			$entry['parts'][ $i ] = meiku_charts_move_style( $part, $plans[ $i ] ?? null );
+		}
+	} elseif ( ! empty( $entry['spec'] ) ) {
+		$entry['spec'] = meiku_charts_move_style( $entry['spec'], $plans[0] ?? null );
+	}
+	return $entry;
 }
 
 function meiku_charts_move_markup( $entry ) {
+	if ( ! empty( $entry['parts'] ) ) {
+		$blocks = array();
+		foreach ( $entry['parts'] as $part ) {
+			$block = meiku_charts_move_markup( array( 'spec' => $part ) );
+			if ( is_wp_error( $block ) ) {
+				return $block;
+			}
+			$blocks[] = $block;
+		}
+		return implode( "\n\n", $blocks );
+	}
 	if ( empty( $entry['spec'] ) ) {
 		return meiku_charts_return_stale();
 	}
@@ -201,7 +230,7 @@ function meiku_charts_move_write( $req ) {
 			$entry = $value[1];
 			$result = array( 'moved' => true );
 			if ( ! $entry['moved'] || true === $req['again'] ) {
-				$markup = meiku_charts_move_markup( $entry );
+				$markup = meiku_charts_move_markup( meiku_charts_move_review_types( $entry, $req['plans'] ?? array() ) );
 				if ( is_wp_error( $markup ) ) {
 					return $markup;
 				}
@@ -216,7 +245,7 @@ function meiku_charts_move_write( $req ) {
 			if ( ! $post || ! hash_equals( meiku_charts_return_version( $post ), (string) $req['version'] ) ) {
 				return meiku_charts_return_stale();
 			}
-			$result = meiku_charts_move_replace( $post, (array) $req['selected'] );
+			$result = meiku_charts_move_replace( $post, (array) $req['selected'], (array) ( $req['plans'] ?? array() ) );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
@@ -231,7 +260,7 @@ function meiku_charts_move_write( $req ) {
 	}
 }
 
-function meiku_charts_move_replace( $post, $selected ) {
+function meiku_charts_move_replace( $post, $selected, $plans = array() ) {
 	$content = $post->post_content;
 	$seen = array();
 	foreach ( array_reverse( meiku_charts_move_placements( $post ) ) as $item ) {
@@ -242,7 +271,7 @@ function meiku_charts_move_replace( $post, $selected ) {
 		if ( ! $entry || $selected[ $item['key'] ] !== $entry['stamp'] ) {
 			return meiku_charts_return_stale();
 		}
-		$block = meiku_charts_move_markup( $entry );
+		$block = meiku_charts_move_markup( meiku_charts_move_review_types( $entry, $plans[ $item['key'] ] ?? array() ) );
 		if ( is_wp_error( $block ) ) {
 			return $block;
 		}

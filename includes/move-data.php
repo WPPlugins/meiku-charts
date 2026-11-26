@@ -2,6 +2,8 @@
 /** Read-only adapters for table migration. */
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/move-formulas.php';
+
 function meiku_charts_move_map() {
 	$index = json_decode( (string) get_option( 'tablepress_tables', '{}' ), true );
 	return is_array( $index['table_post'] ?? null ) ? $index['table_post'] : array();
@@ -33,8 +35,8 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 		}
 		$result['columns'] = max( $result['columns'], count( $row ) );
 	}
-	if ( $result['rows'] > 1000 || $result['columns'] > 12 || ! $result['rows'] || ! $result['columns'] ) {
-		$result['reason'] = __( 'Split the table into parts with 1–1,000 rows and 1–12 columns.', 'meiku-charts' );
+	if ( ! $result['rows'] || ! $result['columns'] ) {
+		$result['reason'] = __( 'Add at least one visible data row and column.', 'meiku-charts' );
 		return $result;
 	}
 	$loss = array();
@@ -51,7 +53,22 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 		$data = $evaluator->evaluate_table_data( $data, (string) $id );
 		$loss[] = __( 'Formula results become fixed values.', 'meiku-charts' );
 	} elseif ( $formulas ) {
-		$loss[] = __( 'Formulas appear as text.', 'meiku-charts' );
+		$offline = new Meiku_Charts_Move_Formulas( $data );
+		foreach ( $data as $r => $row ) {
+			foreach ( $row as $c => $value ) {
+				if ( ! is_string( $value ) || '=' !== substr( ltrim( $value ), 0, 1 ) ) {
+					continue;
+				}
+				try {
+					$data[ $r ][ $c ] = $offline->value( $r, $c );
+					$loss[] = __( 'Formula results become fixed values.', 'meiku-charts' );
+				} catch ( UnexpectedValueException $exception ) {
+					preg_match_all( '/([A-Z][A-Z0-9_.]*)\s*\(/i', $value, $names );
+					/* translators: %s: Spreadsheet function names or formula. */
+					$loss[] = sprintf( __( 'Formula shows as text (%s).', 'meiku-charts' ), $names[1] ? implode( ', ', array_unique( $names[1] ) ) : $value );
+				}
+			}
+		}
 	}
 	if ( ! empty( $options['table_foot'] ) ) {
 		$loss[] = __( 'Footer rows become ordinary rows.', 'meiku-charts' );
@@ -59,7 +76,25 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 	if ( ! empty( $options['extra_css_classes'] ) || ! empty( $options['datatables_custom_commands'] ) ) {
 		$loss[] = __( 'Custom styling and commands are omitted.', 'meiku-charts' );
 	}
+	$head_count = (int) ( $options['table_head'] ?? 0 );
+	if ( $id ) {
+		foreach ( $data as $r => $row ) {
+			if ( $r > $head_count || ! in_array( '#colspan#', $row, true ) ) {
+				break;
+			}
+			$head_count = max( $head_count, $r + 1 );
+		}
+	}
+	foreach ( $data as $r => $row ) {
+		foreach ( $row as $c => $cell ) {
+			if ( in_array( $cell, array( '#colspan#', '#rowspan#', '#span#' ), true ) ) {
+				$data[ $r ][ $c ] = '#colspan#' === $cell ? ( $data[ $r ][ $c - 1 ] ?? '' ) : ( $data[ $r - 1 ][ $c ] ?? '' );
+				$loss[] = __( 'Merged cells: the value is repeated in each cell.', 'meiku-charts' );
+			}
+		}
+	}
 	$rows = array();
+	$headers = array();
 	foreach ( $data as $r => $row ) {
 		if ( isset( $visibility['rows'][ $r ] ) && ! $visibility['rows'][ $r ] ) {
 			$loss[] = __( 'Hidden rows are omitted.', 'meiku-charts' );
@@ -76,17 +111,39 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 				return $result;
 			}
 			$value = (string) $cell;
-			if ( '#colspan#' === $value || '#rowspan#' === $value ) {
-				$loss[] = __( 'Merged cells split into separate cells.', 'meiku-charts' );
-				$value = '';
+			$value = preg_replace_callback( '~<(sup|sub)\b[^>]*>\s*([0-9]+)\s*</\1>~i', static function ( $m ) {
+				$digits = 'sup' === strtolower( $m[1] ) ? '⁰¹²³⁴⁵⁶⁷⁸⁹' : '₀₁₂₃₄₅₆₇₈₉';
+				return strtr( $m[2], array_combine( range( 0, 9 ), preg_split( '//u', $digits, -1, PREG_SPLIT_NO_EMPTY ) ) );
+			}, $value );
+			$caption = '';
+			if ( preg_match( '~<figcaption\b[^>]*>(.*?)</figcaption>~is', $value, $caption_match ) ) {
+				$caption = trim( wp_strip_all_tags( $caption_match[1] ) );
 			}
-			if ( ! empty( $rows ) || empty( $options['table_head'] ) ) {
+			$value = preg_replace_callback( '~<img\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>~is', static function ( $image ) use ( &$loss, $caption ) {
+				$tag = new WP_HTML_Tag_Processor( $image[0] );
+				$tag->next_tag( 'img' );
+				$alt = trim( (string) $tag->get_attribute( 'alt' ) );
+				if ( '' === $alt && '' !== $caption ) {
+					return esc_html( $caption );
+				}
+				if ( '' === $alt ) {
+					$loss[] = __( 'An image has no alternative text.', 'meiku-charts' );
+				}
+				return esc_html( $alt );
+			}, $value );
+			if ( $caption && substr_count( wp_strip_all_tags( $value ), $caption ) > 1 ) {
+				$value = preg_replace( '~<figcaption\b[^>]*>.*?</figcaption>~is', '', $value );
+			}
+			if ( $r >= $head_count ) {
 				$value = preg_replace_callback( '~<a\b[^>]*>.*?</a\s*>~is', static function ( $match ) {
 					$tag = new WP_HTML_Tag_Processor( $match[0] );
 					$tag->next_tag( 'a' );
 					$url = $tag->get_attribute( 'href' );
+					if ( is_string( $url ) && 0 === strpos( $url, '/' ) ) {
+						$url = WP_Http::make_absolute_url( $url, home_url( '/' ) );
+					}
 					$label = wp_strip_all_tags( $match[0] );
-					if ( is_string( $url ) && preg_match( '~^https?://[^\s)<>]+$~iD', $url ) && '' !== $label && false === strpos( $label, ']' ) && ! preg_match( '~<(?:img|br|b|strong)\b~i', $match[0] ) ) {
+					if ( is_string( $url ) && preg_match( '~^https?://[^\s)<>]+$~iD', $url ) && '' !== $label && false === strpos( $label, ']' ) ) {
 						return '[' . $label . '](' . esc_html( $url ) . ')';
 					}
 					return $match[0];
@@ -95,21 +152,23 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 			if ( preg_match( '/<a\b/i', $value ) ) {
 				$loss[] = __( 'Links keep their labels but lose their destinations.', 'meiku-charts' );
 			}
-			if ( preg_match( '/<img\b/i', $value ) ) {
-				$loss[] = __( 'Images are omitted.', 'meiku-charts' );
-			}
-			if ( preg_match( '/<br\b/i', $value ) ) {
-				$loss[] = __( 'Line breaks become spaces.', 'meiku-charts' );
-			}
-			if ( preg_match( '/<(?!\/?(?:a|img|br)\b)\/?[a-z]/i', $value ) ) {
-				$loss[] = __( 'Text formatting becomes plain text.', 'meiku-charts' );
+			if ( preg_match( '/<(?:br|strong|b|em|i|u|span)\b/i', (string) $cell ) ) {
+				$result['formatting'] = true;
 			}
 			$values[] = html_entity_decode( wp_strip_all_tags( preg_replace( '/<br\b[^>]*>/i', ' ', $value ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		}
-		$rows[] = $values;
+		if ( $r < $head_count ) {
+			$headers[] = $values;
+		} else {
+			$rows[] = $values;
+		}
 	}
-	if ( ! empty( $options['table_head'] ) ) {
-		$columns = array_shift( $rows );
+	if ( $headers ) {
+		$columns = array();
+		foreach ( array_keys( $headers[0] ) as $c ) {
+			$labels = array_values( array_unique( array_map( 'trim', array_column( $headers, $c ) ) ) );
+			$columns[] = trim( implode( ' ', array_filter( $labels, 'strlen' ) ) );
+		}
 	} else {
 		$columns = array_fill( 0, count( $rows[0] ?? array() ), '' );
 	}
@@ -143,9 +202,54 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 		$result['spec']['options'] = $opts;
 	}
 	$result['loss'] = array_values( array_unique( $loss ) );
-	if ( strlen( wp_json_encode( $result['spec'] ) ) > 524288 ) {
+	$parts = meiku_charts_move_parts( $result['spec'] );
+	if ( ! $parts ) {
 		$result['reason'] = __( 'This chart is too large for one block (512 KB max).', 'meiku-charts' );
 		$result['spec'] = null;
+	} elseif ( count( $parts ) > 1 ) {
+		$result['parts'] = $parts;
+		$result['spec'] = null;
+		/* translators: %d: Number of consecutive tables. */
+		$result['loss'][] = sprintf( __( 'Split into %d tables. Each part repeats the headings and the first column.', 'meiku-charts' ), count( $parts ) );
 	}
 	return $result;
+}
+
+/** Tile left-to-right for each row group. Keep each serialized block inside its byte budget. */
+function meiku_charts_move_parts( $spec ) {
+	$columns = $spec['data']['columns'];
+	$rows = $spec['data']['rows'];
+	if ( count( $columns ) <= 12 && count( $rows ) <= 1000 && is_string( meiku_charts_validate_spec( wp_json_encode( $spec ) ) ) ) {
+		return array( $spec );
+	}
+	$groups = count( $columns ) > 12 ? array_chunk( array_slice( array_keys( $columns ), 1 ), 11 ) : array( array_slice( array_keys( $columns ), 1 ) );
+	$parts = array();
+	foreach ( array_chunk( $rows, 1000 ) as $batch ) {
+		foreach ( $groups as $group ) {
+			array_unshift( $group, 0 );
+			$part = $spec;
+			$part['options']['search'] = true;
+			$part['options']['pageSize'] = 25;
+			$part['data']['columns'] = array_map( static function ( $i ) use ( $columns ) { return $columns[ $i ]; }, $group );
+			$part['data']['rows'] = array();
+			$pending = array( array_map( static function ( $row ) use ( $group ) {
+				return array_map( static function ( $i ) use ( $row ) { return $row[ $i ]; }, $group );
+			}, $batch ) );
+			while ( $pending ) {
+				$part['data']['rows'] = array_pop( $pending );
+				if ( is_string( meiku_charts_validate_spec( wp_json_encode( $part ) ) ) ) {
+					$parts[] = $part;
+					continue;
+				}
+				$n = count( $part['data']['rows'] );
+				if ( $n < 2 ) {
+					return array();
+				}
+				$middle = intdiv( $n, 2 );
+				$pending[] = array_slice( $part['data']['rows'], $middle );
+				$pending[] = array_slice( $part['data']['rows'], 0, $middle );
+			}
+		}
+	}
+	return $parts;
 }
