@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Meiku Charts
  * Description: Animated charts and live tables from Meiku Charts, with a paste block and shortcode.
- * Version: 1.7.0
+ * Version: 1.8.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Meiku Charts
@@ -36,27 +36,50 @@ require_once __DIR__ . '/includes/move-rest.php';
  *
  * @return void
  */
+function meiku_charts_activate( $network_wide ) {
+	global $pagenow;
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Core verifies the activation request.
+	$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+	if ( $network_wide || ( defined( 'WP_CLI' ) && WP_CLI ) || 'plugins.php' !== $pagenow || 'activate' !== $action || ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+	if ( add_option( 'meiku_charts_first_activation', get_current_user_id(), '', false ) ) {
+		update_user_option( get_current_user_id(), 'meiku_charts_welcome', 'redirect' );
+	}
+}
+register_activation_hook( __FILE__, 'meiku_charts_activate' );
+
+function meiku_charts_welcome_redirect() {
+	global $pagenow;
+	if ( 'plugins.php' === $pagenow && 'redirect' === get_user_option( 'meiku_charts_welcome' ) && current_user_can( 'edit_posts' ) ) {
+		update_user_option( get_current_user_id(), 'meiku_charts_welcome', 'show' );
+		wp_safe_redirect( admin_url( 'admin.php?page=meiku-charts-library' ) );
+		exit;
+	}
+}
+add_action( 'admin_init', 'meiku_charts_welcome_redirect' );
+
 function meiku_charts_init() {
-	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.7.0', true );
+	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.8.0', true );
 	wp_set_script_translations( 'meiku-charts-return', 'meiku-charts' );
-	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.7.0' );
+	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.8.0' );
 	wp_register_style( 'meiku-charts-font', plugins_url( 'inter.css', __FILE__ ), array(), '1.3.0' );
-	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.7.0', true );
+	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.8.0', true );
 	wp_register_script( 'meiku-charts-examples', plugins_url( 'examples.js', __FILE__ ), array(), '1.3.0', true );
-	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.7.0-2', true );
+	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.8.0', true );
 	wp_register_script( 'meiku-charts-data-update', plugins_url( 'data-update.js', __FILE__ ), array( 'meiku-charts-data-input' ), '1.3.0', true );
 	wp_register_script(
 		'meiku-charts-data-editor',
 		plugins_url( 'data-editor.js', __FILE__ ),
 		array( 'meiku-charts-paste', 'meiku-charts-data-update', 'wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
-		'1.3.0',
+		'1.8.0',
 		true
 	);
 	wp_register_script(
 		'meiku-charts-editor',
 		plugins_url( 'editor.js', __FILE__ ),
 		array( 'meiku-charts-paste', 'meiku-charts-return', 'meiku-charts-examples', 'meiku-charts-data-editor', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-notices', 'wp-shortcode', 'wp-dom-ready', 'wp-hooks' ),
-		'1.7.0',
+		'1.8.0',
 		true
 	);
 	wp_add_inline_script(

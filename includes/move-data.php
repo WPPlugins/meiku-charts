@@ -9,10 +9,96 @@ function meiku_charts_move_map() {
 	return is_array( $index['table_post'] ?? null ) ? $index['table_post'] : array();
 }
 
+function meiku_charts_move_source_id( $id ) {
+	if ( preg_match( '/^n:([1-9][0-9]*)$/D', $id, $match ) ) {
+		return 'ninja-table' === get_post_type( (int) $match[1] ) ? (int) $match[1] : 0;
+	}
+	return meiku_charts_move_map()[ $id ] ?? 0;
+}
+
+/** Read stored values without invoking the source renderer or updating its caches. */
+function meiku_charts_move_local_rows( $post, $preview = false ) {
+	global $wpdb;
+	$provider = get_post_meta( $post->ID, '_ninja_tables_data_provider', true );
+	$blocked = meiku_charts_move_convert( $post->post_title, array(), array(), array() );
+	if ( ! in_array( $provider, array( '', 'default' ), true ) ) {
+		$blocked['reason'] = 'drag_and_drop' === $provider
+			? __( 'This visual layout cannot be moved.', 'meiku-charts' )
+			: __( 'This table reads from an external source.', 'meiku-charts' );
+		return $blocked;
+	}
+	$columns = get_post_meta( $post->ID, '_ninja_table_columns', true );
+	$keys = array();
+	$labels = array();
+	foreach ( (array) $columns as $column ) {
+		if ( empty( $column['key'] ) || 'hidden' === ( $column['breakpoints'] ?? '' ) ) {
+			continue;
+		}
+		$keys[] = $column['key'];
+		$labels[] = $column['name'] ?? $column['key'];
+	}
+	if ( ! $keys ) {
+		return $blocked;
+	}
+	$table = $wpdb->prefix . 'ninja_table_items';
+	$settings = get_post_meta( $post->ID, '_ninja_table_settings', true );
+	if ( 'datatables' === ( $settings['library'] ?? '' ) || ! empty( $settings['skip_rows'] ) || ! empty( $settings['limit_rows'] )
+		|| 'by_column' === ( $settings['sorting_type'] ?? '' ) || apply_filters( 'ninja_tables_public_force_own_only', false, $post->ID ) ) {
+		$blocked['reason'] = __( 'This layout cannot be read safely. Export it as CSV.', 'meiku-charts' );
+		return $blocked;
+	}
+	$sorting = $settings['default_sorting'] ?? 'old_first';
+	if ( 'new_first' === $sorting ) {
+		$values = $wpdb->get_col( $wpdb->prepare( 'SELECT value FROM %i WHERE table_id = %d ORDER BY created_at DESC, id DESC', $table, $post->ID ) );
+	} elseif ( 'manual_sort' === $sorting ) {
+		$values = $wpdb->get_col( $wpdb->prepare( 'SELECT value FROM %i WHERE table_id = %d ORDER BY position, id', $table, $post->ID ) );
+	} else {
+		$values = $wpdb->get_col( $wpdb->prepare( 'SELECT value FROM %i WHERE table_id = %d ORDER BY created_at, id', $table, $post->ID ) );
+	}
+	$data = array( $labels );
+	foreach ( $values as $value ) {
+		$record = json_decode( $value, true );
+		if ( ! is_array( $record ) ) {
+			return meiku_charts_move_convert( $post->post_title, array( null ), array(), array() );
+		}
+		$row = array();
+		foreach ( $keys as $key ) {
+			$cell = $record[ $key ] ?? '';
+			if ( ! is_scalar( $cell ) ) {
+				return meiku_charts_move_convert( $post->post_title, array( null ), array(), array() );
+			}
+			$row[] = (string) $cell;
+		}
+		$data[] = $row;
+	}
+	if ( ! $values ) {
+		return $blocked;
+	}
+	if ( $preview ) {
+		$html = '<table>';
+		foreach ( $data as $index => $row ) {
+			$tag = $index ? 'td' : 'th';
+			$html .= '<tr>';
+			foreach ( $row as $cell ) {
+				$html .= '<' . $tag . '>' . wp_kses_post( $cell ) . '</' . $tag . '>';
+			}
+			$html .= '</tr>';
+		}
+		return $html . '</table>';
+	}
+	return meiku_charts_move_convert( $post->post_title, $data, array( 'table_head' => 1, 'extra_css_classes' => ! empty( $settings['extra_css_class'] ) ), array() );
+}
+
 /** Read only the registered table post. Never run shortcodes embedded inside cells. */
 function meiku_charts_move_source( $id ) {
-	$map = meiku_charts_move_map();
-	$post = isset( $map[ $id ] ) ? get_post( $map[ $id ] ) : null;
+	$source_id = meiku_charts_move_source_id( $id );
+	$post = $source_id ? get_post( $source_id ) : null;
+	if ( $post && 'publish' !== $post->post_status && ! current_user_can( 'manage_options' ) && (int) $post->post_author !== get_current_user_id() ) {
+		return null;
+	}
+	if ( $post && 'ninja-table' === $post->post_type && 'trash' !== $post->post_status ) {
+		return meiku_charts_move_local_rows( $post );
+	}
 	if ( ! $post || 'tablepress_table' !== $post->post_type || 'trash' === $post->post_status ) {
 		return null;
 	}
@@ -74,7 +160,7 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 		$loss[] = __( 'Footer rows become ordinary rows.', 'meiku-charts' );
 	}
 	if ( ! empty( $options['extra_css_classes'] ) || ! empty( $options['datatables_custom_commands'] ) ) {
-		$loss[] = __( 'Custom styling and commands are omitted.', 'meiku-charts' );
+		$loss[] = __( 'Custom styling is lost.', 'meiku-charts' );
 	}
 	$head_count = (int) ( $options['table_head'] ?? 0 );
 	if ( $id ) {
@@ -150,7 +236,7 @@ function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = 
 				}, $value );
 			}
 			if ( preg_match( '/<a\b/i', $value ) ) {
-				$loss[] = __( 'Links keep their labels but lose their destinations.', 'meiku-charts' );
+				$loss[] = __( 'Unsupported links keep their text, but lose their address.', 'meiku-charts' );
 			}
 			if ( preg_match( '/<(?:br|strong|b|em|i|u|span)\b/i', (string) $cell ) ) {
 				$result['formatting'] = true;

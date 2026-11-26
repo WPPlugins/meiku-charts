@@ -19,7 +19,7 @@
 .meiku-admin [hidden] { display: none !important; }
 .meiku-admin :is(h1, h2, h3, p, figure) { margin: 0; }
 .meiku-admin :is(h1, h2, h3) { color: var(--meiku-ink); }
-.meiku-admin h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 750; line-height: 1.14; letter-spacing: -.035em; }
+.meiku-admin h1 { font-size: 25px; font-weight: 750; line-height: 1.14; letter-spacing: -.035em; }
 .meiku-admin h2 { font-size: 21px; font-weight: 700; line-height: 1.24; letter-spacing: -.02em; }
 .meiku-admin h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
 .meiku-admin :is(select, input, button, textarea) { font-family: inherit; }
@@ -56,8 +56,7 @@
 .meiku-admin .button.meiku-button-quiet { background: transparent; border-color: transparent; }
 .meiku-admin .button.meiku-button-quiet:hover { background: var(--meiku-quiet); }
 
-.meiku-admin .button.meiku-button-primary,
-.meiku-admin .button.meiku-button-dark {
+.meiku-admin .button.meiku-button-primary {
 	border-color: transparent;
 	border-radius: 999px;
 	color: #fefeff;
@@ -65,8 +64,8 @@
 
 .meiku-admin .button.meiku-button-primary { background: var(--meiku-scarlet); }
 .meiku-admin .button.meiku-button-primary:hover { background: var(--meiku-scarlet-hover); }
-.meiku-admin .button.meiku-button-dark { background: var(--meiku-dark); }
-.meiku-admin .button.meiku-button-dark:hover { background: #222942; }
+.meiku-admin .button.meiku-button-dark { border-color: var(--meiku-muted); }
+
 
 .meiku-admin-header {
 	display: flex;
@@ -128,7 +127,7 @@
 .meiku-connections-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	align-items: start;
+	align-items: stretch;
 	gap: 16px;
 	margin-block-end: 16px;
 }
@@ -276,7 +275,7 @@
 .meiku-charts-copy-status { grid-column: 1 / -1; color: var(--meiku-muted); }
 .meiku-charts-copy-status:empty { display: none; }
 .meiku-charts-copy-item { margin-block: 8px; padding: 10px; border: 1px solid var(--meiku-line); border-radius: 8px; }
-.meiku-charts-copy-value.is-address { overflow-wrap: anywhere; }
+.meiku-charts-copy-value.is-address { max-width: 100%; overflow-x: auto; white-space: nowrap; }
 .meiku-charts-prompt-result { width: fit-content; padding: 4px; color: #21573b; }
 .meiku-charts-prompt-result svg { display: block; max-width: 100%; }
 .meiku-charts-copy-field { position: fixed; top: 0; inset-inline-start: 0; width: 1px; height: 1px; opacity: 0; }
@@ -372,3 +371,42 @@
 @container (min-width: 340px) { .meiku-move-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 620px) { .meiku-move-type-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .meiku-move-type-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.meiku-move-previews { align-items: start; }
+.meiku-screen-heading h1 + p { margin-block-start: 8px; }
+.meiku-welcome { min-height: 300px; margin-block: 16px; }
+.meiku-welcome .meiku-admin-scene { width: min(100%, 320px); }
+.meiku-welcome [aria-live] { min-height: 6em; }
+.meiku-welcome .meiku-welcome-dismiss,
+.meiku-admin .meiku-help-move a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+.meiku-welcome .meiku-welcome-dismiss { padding-inline: 8px; color: var(--meiku-muted); }
+.meiku-admin .meiku-help-move { margin-top: 8px; border-top: 1px solid var(--meiku-line); }
+.meiku-admin:has(.meiku-welcome, .meiku-move-footer, [data-meiku-move="wizard"]) .meiku-admin-add { color: var(--meiku-ink); border-color: var(--meiku-muted); background: var(--meiku-surface); }
+.meiku-connections-grid > section { display: flex; flex-direction: column; align-items: stretch; }
+.meiku-connections-grid > section > .meiku-actions:last-child { margin-top: auto; padding-top: 12px; }
+.meiku-section[aria-labelledby="meiku-help-docs"] .meiku-admin-scene { max-width: 190px; }
+@media (max-width:600px) {
+	.meiku-library-empty .meiku-demo-table { display:none; }
+}
+
+.meiku-all-connections { align-items: start; }
+.meiku-all-connections > .meiku-connections-grid { display: contents; }
+.meiku-all-connections .meiku-return-guide { grid-column: auto; }
+.meiku-all-connections .meiku-return-guide-body { grid-template-columns: minmax(0,1fr); }
+.meiku-all-connections section > .meiku-actions:not([role]) { order: 2; margin-top: 12px; padding-top: 0; }
+.meiku-all-connections .meiku-admin-scene { max-width: 210px; }
+.meiku-all-connections .meiku-charts-copy-status:empty { position: absolute; }
+.meiku-all-connections section > a.button { align-self: flex-start; margin-top: 12px; }
+@media(min-width:1180px) {
+	.meiku-all-connections { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(min-width:700px) {
+	.meiku-welcome { display:grid; grid-template-columns:minmax(210px,340px) minmax(0,560px); grid-template-rows:1fr 1fr; gap:12px 32px; align-items:center; padding:24px; min-height:240px; }
+	.meiku-welcome .meiku-admin-scene { grid-row:span 2; margin:0; }
+	.meiku-welcome [aria-live] { align-self:end; min-height:0; }
+	.meiku-welcome .meiku-actions { align-self:start; }
+}

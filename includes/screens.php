@@ -237,7 +237,7 @@ function meiku_charts_admin_ai() {
 		data-copy-error="<?php esc_attr_e( 'Could not copy. Select the text and copy it manually.', 'meiku-charts' ); ?>">
 		<section class="meiku-panel meiku-section" aria-labelledby="meiku-charts-chat-title">
 			<div class="meiku-section-title">
-				<?php meiku_charts_admin_icon( 'nav-mcp.svg', 36 ); ?>
+				<?php meiku_charts_admin_icon( 'nav-mcp.svg', 24 ); ?>
 				<div>
 					<p class="meiku-eyebrow"><?php esc_html_e( 'Meiku Charts connector', 'meiku-charts' ); ?></p>
 					<h2 id="meiku-charts-chat-title"><?php esc_html_e( 'Make a chart in chat', 'meiku-charts' ); ?></h2>
@@ -291,7 +291,7 @@ function meiku_charts_admin_ai() {
 			<div class="meiku-section-title">
 				<?php
 				// phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- Bundled asset path is case-sensitive.
-				meiku_charts_admin_icon( 'wordpress.svg', 36 );
+				meiku_charts_admin_icon( 'wordpress.svg', 24 );
 				?>
 				<div>
 					<p class="meiku-eyebrow"><?php esc_html_e( 'WordPress MCP Adapter', 'meiku-charts' ); ?></p>
@@ -338,7 +338,7 @@ function meiku_charts_admin_ai() {
 		</section>
 		<section id="meiku-send-to-wordpress" class="meiku-panel meiku-section meiku-return-guide" aria-labelledby="meiku-return-guide-title">
 			<div class="meiku-section-title">
-				<?php meiku_charts_admin_icon( 'chart.svg', 36 ); ?>
+				<?php meiku_charts_admin_icon( 'chart.svg', 24 ); ?>
 				<div>
 					<p class="meiku-eyebrow"><span class="meiku-badge"><?php esc_html_e( 'Free', 'meiku-charts' ); ?></span></p>
 					<h2 id="meiku-return-guide-title"><?php esc_html_e( 'Fix a chart without copying code', 'meiku-charts' ); ?></h2>
@@ -349,16 +349,19 @@ function meiku_charts_admin_ai() {
 					<li><span class="dashicons dashicons-edit" aria-hidden="true"></span>
 						<span><?php esc_html_e( 'Open your post and hover or focus a chart. Choose Edit chart.', 'meiku-charts' ); ?></span></li>
 					<li><span class="dashicons dashicons-chart-bar" aria-hidden="true"></span>
-						<span><?php esc_html_e( 'Change it in the Meiku Charts maker.', 'meiku-charts' ); ?></span></li>
+						<span><?php esc_html_e( 'Edit the data in Chart Maker or Table Maker.', 'meiku-charts' ); ?></span></li>
 					<li><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
 						<span><?php esc_html_e( 'Send to WordPress updates the post. Use Undo to bring back the previous chart.', 'meiku-charts' ); ?></span></li>
 				</ol>
-				<?php $plugin_file = dirname( __DIR__ ) . '/meiku-charts.php'; ?>
-				<picture>
-					<source media="(max-width: 782px)" width="390" height="192" srcset="<?php echo esc_url( plugins_url( 'images/send-to-wordpress-mobile.webp', $plugin_file ) ); ?>">
-					<img src="<?php echo esc_url( plugins_url( 'images/send-to-wordpress.webp', $plugin_file ) ); ?>" width="936" height="101" loading="lazy" decoding="async"
-						alt="<?php esc_attr_e( 'The maker shows the source post and the Send to WordPress button.', 'meiku-charts' ); ?>">
-				</picture>
+				<details class="meiku-disclosure">
+					<summary><?php esc_html_e( 'Show example', 'meiku-charts' ); ?></summary>
+					<?php $plugin_file = dirname( __DIR__ ) . '/meiku-charts.php'; ?>
+					<picture>
+						<source media="(max-width: 782px)" width="390" height="192" srcset="<?php echo esc_url( plugins_url( 'images/send-to-wordpress-mobile.webp', $plugin_file ) ); ?>">
+						<img src="<?php echo esc_url( plugins_url( 'images/send-to-wordpress.webp', $plugin_file ) ); ?>" width="936" height="101" loading="lazy" decoding="async"
+							alt="<?php esc_attr_e( 'The source post appears beside Send to WordPress.', 'meiku-charts' ); ?>">
+					</picture>
+				</details>
 			</div>
 		</section>
 		<p class="meiku-charts-copy-status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -380,13 +383,14 @@ function meiku_charts_admin_branding() {
 	?>
 	<section class="meiku-panel meiku-section meiku-branding" aria-labelledby="meiku-branding-title">
 		<div class="meiku-section-title">
-			<?php meiku_charts_admin_icon( 'nav-pricing.svg', 36 ); ?>
+			<?php meiku_charts_admin_icon( 'nav-pricing.svg', 24 ); ?>
 			<div>
 				<p class="meiku-eyebrow"><?php esc_html_e( 'Branding', 'meiku-charts' ); ?> <span class="meiku-badge meiku-badge-pro"><?php esc_html_e( 'Pro', 'meiku-charts' ); ?></span></p>
 				<h2 id="meiku-branding-title"><?php esc_html_e( 'Make the credit line yours', 'meiku-charts' ); ?></h2>
 			</div>
 		</div>
 		<p><?php esc_html_e( 'Try the same chart with your credit or with the credit removed. This preview changes the example only.', 'meiku-charts' ); ?></p>
+		<details class="meiku-disclosure"><summary><?php esc_html_e( 'Show example', 'meiku-charts' ); ?></summary>
 		<div class="meiku-actions" role="group" aria-label="<?php esc_attr_e( 'Preview credit', 'meiku-charts' ); ?>">
 			<?php foreach ( $credits as $id => list( $label, $line ) ) : ?>
 				<button class="button" type="button" aria-pressed="<?php echo 'meiku' === $id ? 'true' : 'false'; ?>"
@@ -397,7 +401,7 @@ function meiku_charts_admin_branding() {
 			<img src="<?php echo esc_url( plugins_url( 'icons/credit-chart.png', dirname( __DIR__ ) . '/meiku-charts.php' ) ); ?>"
 				alt="<?php esc_attr_e( 'Orders by channel: Direct 24, Search 38, Email 31, Partners 17.', 'meiku-charts' ); ?>">
 			<figcaption><span data-credit-line role="status"><?php esc_html_e( 'Made with Meiku Charts', 'meiku-charts' ); ?></span></figcaption>
-		</figure>
+		</figure></details>
 		<div class="meiku-actions">
 			<?php meiku_charts_admin_link( 'https://meikucharts.com/pricing', __( 'Compare plans', 'meiku-charts' ), 'button meiku-button-dark' ); ?>
 		</div>
@@ -422,11 +426,11 @@ function meiku_charts_connections_screen() {
 			<h1 tabindex="-1"><?php esc_html_e( 'Connections', 'meiku-charts' ); ?></h1>
 			<p><?php esc_html_e( 'Choose how charts get their data and how your team edits them.', 'meiku-charts' ); ?></p>
 		</div>
+		<div class="meiku-connections-grid meiku-all-connections">
 		<?php meiku_charts_admin_ai(); ?>
-		<div class="meiku-connections-grid">
 			<section class="meiku-panel meiku-section">
 				<div class="meiku-section-title">
-					<?php meiku_charts_admin_icon( 'table.svg', 36 ); ?>
+					<?php meiku_charts_admin_icon( 'table.svg', 24 ); ?>
 					<div>
 						<p class="meiku-eyebrow"><?php esc_html_e( 'Free', 'meiku-charts' ); ?></p>
 						<h2><?php esc_html_e( 'Bring your tables', 'meiku-charts' ); ?></h2>
@@ -438,7 +442,7 @@ function meiku_charts_connections_screen() {
 			</section>
 			<section class="meiku-panel meiku-section" aria-labelledby="meiku-sheets-title">
 				<div class="meiku-section-title">
-					<?php meiku_charts_admin_icon( 'nav-sheets.svg', 36 ); ?>
+					<?php meiku_charts_admin_icon( 'nav-sheets.svg', 24 ); ?>
 					<div>
 						<p class="meiku-eyebrow">Google Sheets</p>
 						<h2 id="meiku-sheets-title"><?php esc_html_e( 'Keep a table current from a sheet', 'meiku-charts' ); ?></h2>
@@ -446,9 +450,9 @@ function meiku_charts_connections_screen() {
 				</div>
 				<?php meiku_charts_admin_scene( 'sheets-connection', 468, __( 'The Meiku duo compares a spreadsheet with its chart.', 'meiku-charts' ) ); ?>
 				<p><strong><?php esc_html_e( 'Import once.', 'meiku-charts' ); ?></strong> <?php esc_html_e( 'Copy the current rows into Table Maker for free.', 'meiku-charts' ); ?></p>
-				<p><strong><?php esc_html_e( 'Keep in sync.', 'meiku-charts' ); ?></strong> <span class="meiku-badge meiku-badge-pro"><?php esc_html_e( 'Pro', 'meiku-charts' ); ?></span> <?php esc_html_e( 'Hosted live tables on Pro and Team check for updates on eligible visits.', 'meiku-charts' ); ?> <?php esc_html_e( 'Paste the live embed into a Meiku Chart block — it stays in sync.', 'meiku-charts' ); ?></p>
-				<p class="meiku-eyebrow"><?php esc_html_e( 'Sample · Try search or sort', 'meiku-charts' ); ?></p>
-				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div>
+				<p><strong><?php esc_html_e( 'Keep in sync.', 'meiku-charts' ); ?></strong> <span class="meiku-badge meiku-badge-pro"><?php esc_html_e( 'Pro', 'meiku-charts' ); ?></span> <?php esc_html_e( 'On Pro and Team, live tables update automatically when readers visit.', 'meiku-charts' ); ?> <?php esc_html_e( 'Paste the live embed into a Meiku Chart block — it stays in sync.', 'meiku-charts' ); ?></p>
+				<details class="meiku-disclosure"><summary><?php esc_html_e( 'Show example', 'meiku-charts' ); ?></summary>
+				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div></details>
 				<div class="meiku-actions">
 					<?php
 					meiku_charts_admin_link( 'https://meikucharts.com/embed-google-sheets', __( 'See how it works', 'meiku-charts' ) );
@@ -464,7 +468,7 @@ function meiku_charts_connections_screen() {
 }
 
 /**
- * Show answers for the four most common jobs.
+ * Show answers to common questions.
  *
  * @return void
  */
@@ -474,7 +478,7 @@ function meiku_charts_help_screen() {
 	}
 	$answers = array(
 		array( __( 'Add a chart or table', 'meiku-charts' ), __( 'Insert a Meiku Chart block in a post or page. Paste your embed code or try an example. Preview the result before publishing.', 'meiku-charts' ) ),
-		array( __( 'Live', 'meiku-charts' ), __( 'Edit a live chart in your Meiku Charts library. Changes appear in every post that uses its live embed.', 'meiku-charts' ) ),
+		array( __( 'Live charts and tables', 'meiku-charts' ), __( 'Edit a live chart in your Meiku Charts library. Changes appear in every post that uses its live embed.', 'meiku-charts' ) ),
 		array( __( 'Edit an existing chart', 'meiku-charts' ), __( 'On your post, choose Edit chart → make your changes → Send to WordPress. Use Undo to revert.', 'meiku-charts' ), 'return' ),
 		array( __( 'Use the classic editor or a page builder', 'meiku-charts' ), __( 'In the classic editor or a page builder, place the embed code or JSON inside [meiku_chart]…[/meiku_chart].', 'meiku-charts' ) ),
 		array( __( 'Check what an AI assistant can edit', 'meiku-charts' ), __( 'Your assistant uses your editing permissions. Review the post before publishing.', 'meiku-charts' ) ),
@@ -482,7 +486,6 @@ function meiku_charts_help_screen() {
 	?>
 	<div class="wrap meiku-admin">
 		<?php meiku_charts_admin_header( 'help' ); ?>
-		<p><?php meiku_charts_move_link(); ?></p>
 		<div class="meiku-screen-heading">
 			<h1 tabindex="-1"><?php esc_html_e( 'Help', 'meiku-charts' ); ?></h1>
 			<p><?php esc_html_e( 'Find answers for charts, tables and embeds in WordPress.', 'meiku-charts' ); ?></p>
@@ -495,7 +498,7 @@ function meiku_charts_help_screen() {
 						<summary><?php echo esc_html( $task[0] ); ?></summary>
 						<p><?php echo esc_html( $task[1] ); ?></p>
 						<?php if ( 'return' === ( $task[2] ?? '' ) ) : ?>
-							<p><?php esc_html_e( 'Select the block and open its Maker, or use Replace to preview and apply new embed code.', 'meiku-charts' ); ?></p>
+							<p><?php esc_html_e( 'Select the block to open Chart Maker or Table Maker. Choose Replace to preview new embed code.', 'meiku-charts' ); ?></p>
 							<?php if ( current_user_can( 'manage_options' ) ) : ?>
 								<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-connections#meiku-send-to-wordpress' ) ); ?>">
 									<?php esc_html_e( 'See Send to WordPress in Connections', 'meiku-charts' ); ?>
@@ -504,10 +507,11 @@ function meiku_charts_help_screen() {
 						<?php endif; ?>
 					</details>
 				<?php endforeach; ?>
+				<p class="meiku-help-move"><a href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-move' ) ); ?>"><?php esc_html_e( 'Find tables to move', 'meiku-charts' ); ?></a></p>
 			</section>
 			<section class="meiku-panel meiku-section" aria-labelledby="meiku-help-docs">
 				<h2 id="meiku-help-docs"><?php esc_html_e( 'Documentation and support', 'meiku-charts' ); ?></h2>
-				<p><?php esc_html_e( 'Choose colors and edit your data in Chart Maker or Table Maker.', 'meiku-charts' ); ?></p>
+				<p><?php esc_html_e( 'Read the guides or contact support for help with a chart.', 'meiku-charts' ); ?></p>
 				<?php meiku_charts_admin_scene( 'maker-help', 527, __( 'A Meiku character selects a color for a chart.', 'meiku-charts' ) ); ?>
 				<div class="meiku-actions">
 					<?php meiku_charts_admin_link( 'https://meikucharts.com/docs', __( 'Documentation', 'meiku-charts' ), 'button meiku-button-dark' ); ?>
@@ -537,7 +541,7 @@ function meiku_charts_move_screen() {
 		<?php meiku_charts_admin_header( 'move' ); ?>
 		<div class="meiku-screen-heading meiku-move-heading">
 		<h1><?php esc_html_e( 'Bring your tables', 'meiku-charts' ); ?></h1>
-		<p><?php esc_html_e( 'Tables in [table id=…] shortcodes, WordPress Table blocks and classic HTML tables.', 'meiku-charts' ); ?></p>
+		<p><?php esc_html_e( 'Find tables from other table plugins, WordPress Table blocks and HTML tables.', 'meiku-charts' ); ?></p>
 		</div>
 		<div data-meiku-move="wizard"></div>
 	</div>

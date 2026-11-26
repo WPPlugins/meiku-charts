@@ -183,7 +183,7 @@
 
 	function sizeIssue( oversized, draft, result, safe ) {
 		if ( oversized ) {
-			return __( 'This paste exceeds 4 MB. Keep the source data and open it in Table Maker.', 'meiku-charts' );
+			return __( 'Use up to 4 MB of data and try again.', 'meiku-charts' );
 		}
 		if ( draft?.rows.length > 1000 ) {
 			return __( 'A table can hold up to 1,000 rows. Reduce the rows or use Table Maker.', 'meiku-charts' );
@@ -253,7 +253,7 @@
 				return;
 			}
 			if ( file.size > maxBytes ) {
-				setFileIssue( __( 'This file exceeds 4 MB. Keep your file and open it in Table Maker.', 'meiku-charts' ) );
+				setFileIssue( __( 'Use up to 4 MB of data and try again.', 'meiku-charts' ) );
 				return;
 			}
 			setBusy( true );

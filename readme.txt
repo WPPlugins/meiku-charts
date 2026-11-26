@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -231,8 +231,12 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 18. Edit a chart on your post, then send it back to WordPress.
 
 19. Review tables and preview changes before moving them.
+20. Review the tables found on your site after activation.
 
 == Changelog ==
+
+= 1.8.0 =
+* Find your tables right after activation, and move tables from more table plugins.
 
 = 1.7.0 =
 * Split large tables and preserve merged values, formulas and image labels.
@@ -254,23 +258,3 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 
 = 1.3.0 =
 * Paste spreadsheet cells, import CSV, update data, and reuse charts from your library.
-
-= 1.2.0 =
-* Preview charts, manage connections, and copy embed code from All charts.
-
-= 1.1.2 =
-* Open a chart or table in its Meiku Charts maker from the block sidebar, or connect Claude or ChatGPT to edit it.
-
-= 1.1.1 =
-* Charts pasted as HTML now preview and work with AI. Convert one to a block and Undo.
-
-= 1.1.0 =
-
-* Ask your connected assistant to find charts in a post, read their data, and update one in place.
-* Follow two setup paths with result previews, clearer connection status, and prompts to copy.
-* Find AI setup help in the empty chart block and its sidebar.
-
-= 1.0.0 =
-
-* Initial release: paste block, live preview, HTML transformation, and shortcode.
-* Preserve fallback tables and chart data for roles without unfiltered HTML.

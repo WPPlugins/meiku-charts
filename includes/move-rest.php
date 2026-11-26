@@ -69,7 +69,7 @@ function meiku_charts_move_scan( $req ) {
 	$items = array();
 	$map = $source ? array_flip( meiku_charts_move_map() ) : array();
 	// Keyset pagination also bounds requests containing no matches.
-	$types = $source ? array( 'tablepress_table', 'tablepress_table' ) : array( 'post', 'page' );
+	$types = $source ? array( 'tablepress_table', 'ninja-table' ) : array( 'post', 'page' );
 	$ids = $wpdb->get_col( $wpdb->prepare(
 		"SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN (%s,%s) AND post_status IN ('draft','pending','private','publish','future') ORDER BY ID LIMIT 30",
 		$cursor, $types[0], $types[1]
@@ -78,6 +78,9 @@ function meiku_charts_move_scan( $req ) {
 	$widgets = $source && current_user_can( 'edit_theme_options' ) ? meiku_charts_move_widgets() : array();
 	foreach ( $ids as $id ) {
 		$post = get_post( $id );
+		if ( $source && 'ninja-table' === $post->post_type ) {
+			$map[ $id ] = 'n:' . $id;
+		}
 		if ( $source && isset( $map[ $id ] ) && ( current_user_can( 'manage_options' ) || (int) $post->post_author === get_current_user_id() ) ) {
 			$placements = array( array( 'id' => (string) $map[ $id ], 'key' => 's:' . $map[ $id ] ) );
 		} elseif ( ! $source && meiku_charts_move_post( $id ) ) {
@@ -100,7 +103,7 @@ function meiku_charts_move_scan( $req ) {
 			$entry['post'] = $source ? 0 : (int) $id;
 			$entry['location'] = $source ? '' : $post->post_title;
 			$entry['version'] = meiku_charts_return_version( $post );
-			$origin = '' !== $place['id'] ? ( meiku_charts_move_map()[ $place['id'] ] ?? 0 ) : $post->ID;
+			$origin = '' !== $place['id'] ? meiku_charts_move_source_id( $place['id'] ) : $post->ID;
 			$entry['modified'] = $origin ? get_post_field( 'post_modified_gmt', $origin ) : '';
 			$items[] = $entry;
 		}
@@ -111,7 +114,7 @@ function meiku_charts_move_scan( $req ) {
 function meiku_charts_move_resolve( $key, $id ) {
 	$post = meiku_charts_move_post( $id );
 	$items = $post ? meiku_charts_move_placements( $post ) : array();
-	$source_id = 0 === strpos( $key, 's:' ) ? ( meiku_charts_move_map()[ substr( $key, 2 ) ] ?? 0 ) : 0;
+	$source_id = 0 === strpos( $key, 's:' ) ? meiku_charts_move_source_id( substr( $key, 2 ) ) : 0;
 	if ( ! $id && $source_id && ( current_user_can( 'manage_options' ) || (int) get_post_field( 'post_author', $source_id ) === get_current_user_id() ) ) {
 		$items[] = array( 'key' => $key, 'id' => substr( $key, 2 ), 'html' => '' );
 	}
@@ -133,6 +136,10 @@ function meiku_charts_move_preview( $req ) {
 	}
 	list( $item, $entry ) = $value;
 	$html = $item['html'];
+	if ( 0 === strpos( $item['id'], 'n:' ) && empty( $entry['reason'] ) ) {
+		$html = meiku_charts_move_local_rows( get_post( meiku_charts_move_source_id( $item['id'] ) ), true );
+		$html = is_string( $html ) ? $html : '';
+	}
 	if ( $item['id'] && shortcode_exists( 'table' ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $item['id'] ) ) {
 		// Prevent cell content from dispatching unrelated shortcodes in an editor session.
 		$outer = true;
@@ -153,7 +160,7 @@ function meiku_charts_move_preview( $req ) {
 		}
 	}
 	$styles = array( get_stylesheet_uri(), includes_url( 'css/dist/block-library/style.min.css' ) );
-	if ( $item['id'] && defined( 'TABLEPRESS__FILE__' ) ) {
+	if ( $item['id'] && 0 !== strpos( $item['id'], 'n:' ) && defined( 'TABLEPRESS__FILE__' ) ) {
 		$styles[] = plugins_url( is_rtl() ? 'css/build/default-rtl.css' : 'css/build/default.css', TABLEPRESS__FILE__ );
 	}
 	if ( ! empty( $req['plans'] ) ) {
@@ -207,7 +214,7 @@ function meiku_charts_move_write( $req ) {
 	}
 	// Copies for the same source serialize on its owning user-independent row.
 	$key = (string) $req['key'];
-	$lock = $copy && 0 === strpos( $key, 's:' ) ? ( meiku_charts_move_map()[ substr( $key, 2 ) ] ?? 0 ) : $id;
+	$lock = $copy && 0 === strpos( $key, 's:' ) ? meiku_charts_move_source_id( substr( $key, 2 ) ) : $id;
 	if ( ! $lock || false === $wpdb->query( 'START TRANSACTION' ) ) {
 		return meiku_charts_return_stale();
 	}

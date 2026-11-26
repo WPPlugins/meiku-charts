@@ -88,19 +88,26 @@ function meiku_charts_move_placements( $post ) {
 		$items[] = array( 'overrides' => $overrides, 'key' => $key, 'start' => $start, 'length' => $len, 'html' => $html, 'id' => $id,
 			'hash' => hash( 'sha256', substr( $text, $start, $len ) ) );
 	};
-	$classic = static function ( $part, $base ) use ( $add ) {
+	$shortcode = static function ( $raw, $start, $length ) use ( $add ) {
+		if ( ! preg_match( '/^\[(table|ninja_tables)\s+([^\]]+)\]$/iD', $raw, $match ) ) {
+			return;
+		}
+		$attrs = shortcode_parse_atts( trim( $match[2], " /\t\n\r" ) );
+		if ( isset( $attrs['id'] ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $attrs['id'] ) ) {
+			$id = 'ninja_tables' === strtolower( $match[1] ) ? 'n:' . $attrs['id'] : $attrs['id'];
+			$add( $start, $length, $id, '', 1 !== count( $attrs ) );
+		}
+	};
+	$classic = static function ( $part, $base ) use ( $add, $shortcode ) {
 		// Ignore comments, examples, and existing Meiku fallbacks.
-		$pattern = '~<!--.*?-->(*SKIP)(*F)|<(pre|code|script|style|live-chart)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|<table\b[^>]*>.*?</table\s*>|<(?:\"[^\"]*\"|\'[^\']*\'|[^\'\"<>])+>(*SKIP)(*F)|(?<!\[)\[table\s+[^\]]+\](?!\])~is';
+		$pattern = '~<!--.*?-->(*SKIP)(*F)|<(pre|code|script|style|live-chart)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|<table\b[^>]*>.*?</table\s*>|<(?:\"[^\"]*\"|\'[^\']*\'|[^\'\"<>])+>(*SKIP)(*F)|(?<!\[)\[(?:table|ninja_tables)\s+[^\]]+\](?!\])~is';
 		preg_match_all( $pattern, $part, $matches, PREG_OFFSET_CAPTURE );
 		foreach ( $matches[0] as $match ) {
 			list( $raw, $offset ) = $match;
 			if ( '<' === $raw[0] ) {
 				$add( $base + $offset, strlen( $raw ), '', $raw );
 			} else {
-				$attrs = shortcode_parse_atts( trim( substr( $raw, 6, -1 ), " /\t\n\r" ) );
-				if ( isset( $attrs['id'] ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $attrs['id'] ) ) {
-					$add( $base + $offset, strlen( $raw ), $attrs['id'], '', 1 !== count( $attrs ) );
-				}
+				$shortcode( $raw, $base + $offset, strlen( $raw ) );
 			}
 		}
 	};
@@ -126,8 +133,8 @@ function meiku_charts_move_placements( $post ) {
 			$raw = substr( $text, $inside, $start - $inside );
 			if ( 'core/table' === $name || ( in_array( $name, array( 'core/html', 'core/freeform' ), true ) && preg_match( '~^\s*<table\b.*</table>\s*$~isD', $raw ) ) ) {
 				$add( $begin, $last - $begin, '', $raw );
-			} elseif ( in_array( $name, array( 'core/shortcode', 'core/paragraph' ), true ) && preg_match( '/^\s*\[table\s+id=["\x27]?([a-zA-Z0-9_-]+)["\x27]?\s*\/?\]\s*$/D', preg_replace( '~^\s*<p>|</p>\s*$~i', '', $raw ), $m ) ) {
-				$add( $begin, $last - $begin, $m[1], '' );
+			} elseif ( in_array( $name, array( 'core/shortcode', 'core/paragraph' ), true ) ) {
+				$shortcode( trim( preg_replace( '~^\s*<p>|</p>\s*$~i', '', $raw ) ), $begin, $last - $begin );
 			}
 		}
 	}

@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.7.0\n"
+"Project-Id-Version: Meiku Charts 1.8.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -231,7 +231,7 @@ msgid "Cancel"
 msgstr ""
 
 #: includes/screens.php
-msgid "Change it in the Meiku Charts maker."
+msgid "Edit the data in Chart Maker or Table Maker."
 msgstr ""
 
 #: includes/library-screen.php includes/return.php editor.js
@@ -308,10 +308,6 @@ msgstr ""
 
 #: includes/abilities.php
 msgid "Choose an existing post or page that supports content editing."
-msgstr ""
-
-#: includes/screens.php
-msgid "Choose colors and edit your data in Chart Maker or Table Maker."
 msgstr ""
 
 #: includes/screens.php
@@ -538,14 +534,6 @@ msgstr ""
 msgid "Edit HTML"
 msgstr ""
 
-#: editor.js
-msgid "Edit in Chart maker"
-msgstr ""
-
-#: editor.js
-msgid "Edit in Table maker"
-msgstr ""
-
 #: includes/library-screen.php includes/return.php editor.js
 msgid "Edit on Meiku Charts"
 msgstr ""
@@ -678,10 +666,6 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: includes/screens.php
-msgid "Hosted live tables on Pro and Team check for updates on eligible visits."
-msgstr ""
-
 #: editor.js
 msgid "HTML preview"
 msgstr ""
@@ -786,7 +770,7 @@ msgstr ""
 msgid "List chart and table placements in posts you can edit. Filter by post ID, chart or post title, or type. Each placement has its own target, even if the same chart appears twice. Returns up to 20 placements per page with titles, shapes, data counts, and locations."
 msgstr ""
 
-#: includes/library-screen.php includes/screens.php editor.js
+#: includes/library-screen.php  editor.js
 msgid "Live"
 msgstr ""
 
@@ -980,10 +964,6 @@ msgstr ""
 
 #: includes/library-screen.php includes/screens.php editor.js
 msgid "Open Table Maker"
-msgstr ""
-
-#: editor.js
-msgid "Open the chart maker"
 msgstr ""
 
 #: includes/screens.php
@@ -1222,10 +1202,6 @@ msgstr ""
 msgid "See Send to WordPress in Connections"
 msgstr ""
 
-#: includes/screens.php
-msgid "Select the block and open its Maker, or use Replace to preview and apply new embed code."
-msgstr ""
-
 #: data-editor.js
 msgid "Semicolon"
 msgstr ""
@@ -1339,7 +1315,7 @@ msgid "The library could not be loaded. Try searching again."
 msgstr ""
 
 #: includes/screens.php
-msgid "The maker shows the source post and the Send to WordPress button."
+msgid "The source post appears beside Send to WordPress."
 msgstr ""
 
 #: includes/screens.php
@@ -1364,10 +1340,6 @@ msgstr ""
 
 #: data-editor.js
 msgid "The saved block would exceed 512 KB. Reduce the data or use Table Maker."
-msgstr ""
-
-#: editor.js
-msgid "The Table maker can open tables with up to 200 rows."
 msgstr ""
 
 #: includes/screens.php
@@ -1395,7 +1367,7 @@ msgid "This chart is too large to open from a link."
 msgstr ""
 
 #: editor.js
-msgid "This chart or table can’t open in the maker."
+msgid "This item cannot open in Chart Maker or Table Maker."
 msgstr ""
 
 #: data-editor.js
@@ -1406,20 +1378,8 @@ msgstr ""
 msgid "This file could not be read. Try again, or paste its contents."
 msgstr ""
 
-#: data-editor.js
-msgid "This file exceeds 4 MB. Keep your file and open it in Table Maker."
-msgstr ""
-
-#: editor.js
-msgid "This file is larger than 4 MB. Export a smaller file and try again."
-msgstr ""
-
 #: includes/abilities.php editor.js
 msgid "This is a link to Meiku Charts. Open it, choose Export, then Copy embed, and paste the code here."
-msgstr ""
-
-#: data-editor.js
-msgid "This paste exceeds 4 MB. Keep the source data and open it in Table Maker."
 msgstr ""
 
 #: includes/return.php
@@ -1428,10 +1388,6 @@ msgstr ""
 
 #: editor.js
 msgid "This table is too large to open from a link."
-msgstr ""
-
-#: includes/abilities.php editor.js
-msgid "This will stop live updates for this chart"
 msgstr ""
 
 #: includes/library-screen.php
@@ -1447,7 +1403,7 @@ msgid "Try the same chart with your credit or with the credit removed. This prev
 msgstr ""
 
 #: editor.js
-msgid "Turn a spreadsheet into a chart in the maker."
+msgid "Turn a spreadsheet into a chart in Chart Maker."
 msgstr ""
 
 #: data-editor.js
@@ -1578,9 +1534,6 @@ msgstr ""
 msgid "The rows cannot be read. Export the table as CSV."
 msgstr ""
 
-msgid "Split the table into parts with 1–1,000 rows and 1–12 columns."
-msgstr ""
-
 msgid "Formula results become fixed values."
 msgstr ""
 
@@ -1590,9 +1543,6 @@ msgstr ""
 msgid "Footer rows become ordinary rows."
 msgstr ""
 
-msgid "Custom styling and commands are omitted."
-msgstr ""
-
 msgid "Hidden rows are omitted."
 msgstr ""
 
@@ -1600,9 +1550,6 @@ msgid "Hidden columns are omitted."
 msgstr ""
 
 msgid "Merged cells split into separate cells."
-msgstr ""
-
-msgid "Links keep their labels but lose their destinations."
 msgstr ""
 
 msgid "Images are omitted."
@@ -1698,9 +1645,6 @@ msgstr ""
 msgid "Find tables to move"
 msgstr ""
 
-msgid "Tables in [table id=…] shortcodes, WordPress Table blocks and classic HTML tables."
-msgstr ""
-
 msgid "Previous tables"
 msgstr ""
 
@@ -1764,4 +1708,90 @@ msgid "Automatic"
 msgstr ""
 
 msgid "Part %1$d of %2$d"
+msgstr ""
+
+#: data-editor.js editor.js
+msgid "Use up to 4 MB of data and try again."
+msgstr ""
+
+#: editor.js
+msgid "Edit in Table Maker"
+msgstr ""
+
+#: editor.js
+msgid "Edit in Chart Maker"
+msgstr ""
+
+#: editor.js
+msgid "Table Maker can open tables with up to 200 rows."
+msgstr ""
+
+#: includes/move-data.php
+msgid "Custom styling is lost."
+msgstr ""
+
+#: includes/move-data.php
+msgid "Unsupported links keep their text, but lose their address."
+msgstr ""
+
+#: includes/screens.php
+msgid "On Pro and Team, live tables update automatically when readers visit."
+msgstr ""
+
+#: includes/abilities.php editor.js
+msgid "This will stop live updates for this chart."
+msgstr ""
+
+#: includes/screens.php
+msgid "Read the guides or contact support for help with a chart."
+msgstr ""
+
+#: includes/screens.php
+msgid "Select the block to open Chart Maker or Table Maker. Choose Replace to preview new embed code."
+msgstr ""
+
+#: includes/library-screen.php
+msgid "Finding your tables…"
+msgstr ""
+
+#: move.js
+msgid "We found %d table on your site"
+msgid_plural "We found %d tables on your site"
+msgstr[0] ""
+msgstr[1] ""
+
+#: move.js
+msgid "Move them in about a minute. Nothing changes until you approve."
+msgstr ""
+
+#: move.js
+msgid "Review my tables"
+msgstr ""
+
+#: move.js
+msgid "Create a chart instead"
+msgstr ""
+
+#: includes/library-screen.php
+msgid "Not now"
+msgstr ""
+
+#: includes/screens.php
+msgid "Show example"
+msgstr ""
+
+#: includes/move-data.php
+msgid "This visual layout cannot be moved."
+msgstr ""
+
+#: includes/move-data.php
+msgid "This table reads from an external source."
+msgstr ""
+
+#: includes/screens.php
+msgid "Find tables from other table plugins, WordPress Table blocks and HTML tables."
+msgstr ""
+
+#: includes/screens.php
+msgid "Live charts and tables"
 msgstr ""

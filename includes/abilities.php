@@ -906,7 +906,7 @@ function meiku_charts_ability_replace_chart( $input ) {
 	}
 	$live = meiku_charts_live_fields( $occurrence['attributes'] );
 	if ( $live && $live['src'] !== ( $replacement[0]['attrs']['src'] ?? '' ) && true !== ( $input['confirm_disconnect'] ?? false ) ) {
-		return new WP_Error( 'meiku_confirm_disconnect', __( 'This will stop live updates for this chart', 'meiku-charts' ) );
+		return new WP_Error( 'meiku_confirm_disconnect', __( 'This will stop live updates for this chart.', 'meiku-charts' ) );
 	}
 	$before = serialize_blocks( $blocks );
 	$path   = $occurrence['path'];

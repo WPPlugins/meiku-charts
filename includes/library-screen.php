@@ -294,12 +294,24 @@ function meiku_charts_library_screen() {
 		?>
 		data-mobile-detail<?php endif; ?>>
 		<?php meiku_charts_admin_header( 'library', $library['has_published'] ); ?>
-		<div data-meiku-move="banner"></div>
 		<div class="meiku-screen-heading">
 			<h1 tabindex="-1"><?php esc_html_e( 'All charts', 'meiku-charts' ); ?></h1>
 			<p><?php esc_html_e( 'Find charts and tables in posts you can edit.', 'meiku-charts' ); ?></p>
 		</div>
-		<?php if ( $empty ) : ?>
+		<?php $welcome = 'show' === get_user_option( 'meiku_charts_welcome' ); ?>
+		<?php if ( $welcome ) : ?>
+			<?php delete_user_option( get_current_user_id(), 'meiku_charts_welcome' ); ?>
+			<section class="meiku-panel meiku-section meiku-welcome" data-meiku-move="welcome">
+				<?php meiku_charts_admin_scene( 'first-chart', 468, __( 'Two Meiku characters look at a rising column chart.', 'meiku-charts' ) ); ?>
+				<div aria-live="polite"><h2><?php esc_html_e( 'Finding your tables…', 'meiku-charts' ); ?></h2><p></p></div>
+				<div class="meiku-actions"><a class="button meiku-button-primary" data-create href="<?php echo esc_url( meiku_charts_new_url() ); ?>"><?php esc_html_e( 'Add a chart', 'meiku-charts' ); ?></a>
+				<a class="meiku-welcome-dismiss" href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-library' ) ); ?>"><?php esc_html_e( 'Not now', 'meiku-charts' ); ?></a></div>
+			</section>
+		<?php else : ?>
+			<div data-meiku-move="banner"></div>
+		<?php endif; ?>
+
+		<?php if ( $empty && ! $welcome ) : ?>
 			<div class="meiku-panel meiku-library-empty">
 				<div class="meiku-section meiku-intro-story">
 					<h2><?php esc_html_e( 'Create your first chart or table', 'meiku-charts' ); ?></h2>
@@ -315,7 +327,7 @@ function meiku_charts_library_screen() {
 				</div>
 				<div class="meiku-demo-table"><?php meiku_charts_admin_demo(); ?></div>
 			</div>
-		<?php else : ?>
+		<?php elseif ( ! $empty ) : ?>
 			<div class="meiku-library-grid">
 				<div class="meiku-panel meiku-library-results">
 					<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="meiku-library-search">

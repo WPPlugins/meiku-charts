@@ -451,7 +451,33 @@
 			node( 'a', __( 'Go to All charts', 'meiku-charts' ), footer(), 'button meiku-button-primary' ).href = meikuMove.library;
 		}
 	}
-	if ( root.dataset.meikuMove === 'banner' ) {
+	if ( root.dataset.meikuMove === 'welcome' ) {
+		state = { ...initial(), undo: state.undo };
+		const title = root.querySelector( 'h2' );
+		const copy = root.querySelector( 'p' );
+		const create = root.querySelector( '[data-create]' );
+		scan( copy ).then( () => {
+			const count = Object.keys( state.items ).length;
+			if ( count ) {
+				/* translators: %d: Number of discovered tables. */
+				title.textContent = sprintf( _n( 'We found %d table on your site', 'We found %d tables on your site', count, 'meiku-charts' ), count );
+				copy.textContent = __( 'Move them in about a minute. Nothing changes until you approve.', 'meiku-charts' );
+				const review = node( 'a', __( 'Review my tables', 'meiku-charts' ), create.parentNode, 'button meiku-button-primary' );
+				review.href = meikuMove.url;
+				create.before( review );
+				create.classList.remove( 'meiku-button-primary' );
+				create.textContent = __( 'Create a chart instead', 'meiku-charts' );
+				state.step = 'review';
+				persist();
+			} else {
+				title.textContent = __( 'Create your first chart or table', 'meiku-charts' );
+				copy.textContent = __( 'Add a chart to a post and it will appear here after you save the post.', 'meiku-charts' );
+			}
+		} ).catch( ( err ) => {
+			title.textContent = __( 'Bring your tables', 'meiku-charts' );
+			copy.textContent = err.message || __( 'Please try again.', 'meiku-charts' );
+		} );
+	} else if ( root.dataset.meikuMove === 'banner' ) {
 		const progress = document.createElement( 'span' );
 		scan( progress ).then( () => {
 			const count = Object.keys( state.items ).length;

@@ -50,19 +50,19 @@
 				...( spec ? { type: 'button' } : { href, target: '_blank', rel: 'noopener noreferrer' } ),
 				onClick, variant: 'secondary', className: 'meiku-charts-maker',
 			}, makerIcon( isTable ),
-			isTable ? __( 'Edit in Table maker', 'meiku-charts' ) : __( 'Edit in Chart maker', 'meiku-charts' ),
+			isTable ? __( 'Edit in Table Maker', 'meiku-charts' ) : __( 'Edit in Chart Maker', 'meiku-charts' ),
 			externalArrow(),
 			el( 'span', { className: 'screen-reader-text' }, ' ', __( '(opens in a new tab)', 'meiku-charts' ) ),
 			);
 		}
-		let messageText = __( 'This chart or table can’t open in the maker.', 'meiku-charts' );
+		let messageText = __( 'This item cannot open in Chart Maker or Table Maker.', 'meiku-charts' );
 		if ( reason === 'too-large' ) {
 			messageText = __( 'This chart is too large for one block (512 KB max).', 'meiku-charts' );
 		} else if ( reason === 'too_long' ) {
 			messageText = isTable ? __( 'This table is too large to open from a link.', 'meiku-charts' )
 				: __( 'This chart is too large to open from a link.', 'meiku-charts' );
 		} else if ( reason === 'table_rows' ) {
-			messageText = __( 'The Table maker can open tables with up to 200 rows.', 'meiku-charts' );
+			messageText = __( 'Table Maker can open tables with up to 200 rows.', 'meiku-charts' );
 		}
 		return el( 'p', { className: 'meiku-charts-maker-note' }, messageText );
 	}
@@ -201,9 +201,9 @@
 		const files = {
 			'file-count': __( 'Drop one file at a time.', 'meiku-charts' ),
 			'file-type': __( 'Use an HTML, TXT, or JSON file with embed code or an AI answer.', 'meiku-charts' ),
-			'file-size': __( 'This file is larger than 4 MB. Export a smaller file and try again.', 'meiku-charts' ),
+			'file-size': __( 'Use up to 4 MB of data and try again.', 'meiku-charts' ),
 			'file-read': __( 'This file could not be read. Try again, or paste its contents.', 'meiku-charts' ),
-			spreadsheet: __( 'Turn a spreadsheet into a chart in the maker.', 'meiku-charts' ),
+			spreadsheet: __( 'Turn a spreadsheet into a chart in Chart Maker.', 'meiku-charts' ),
 			'outdated-update': __( 'This block changed while you were editing. Open Update data again.', 'meiku-charts' ),
 		};
 		if ( files[ error.error ] ) {
@@ -672,7 +672,7 @@
 		};
 		function feedback() {
 			return errorState[ 0 ] && el( wp.components.Notice, { status: 'error', isDismissible: false },
-				message( errorState[ 0 ] ), ' ', errorState[ 0 ].error === 'spreadsheet' && el( 'a', { href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open the chart maker', 'meiku-charts' ) ) );
+				message( errorState[ 0 ] ), ' ', errorState[ 0 ].error === 'spreadsheet' && el( 'a', { href: 'https://meikucharts.com/chart-maker', target: '_blank', rel: 'noopener noreferrer' }, __( 'Open Chart Maker', 'meiku-charts' ) ) );
 		}
 		function aiHelp( messageText, className ) {
 			const url = window.meikuChartsEditor?.aiSettingsUrl;
@@ -714,7 +714,7 @@
 				el( 'span', { className: 'meiku-live-chip', title: __( 'Updates from Meiku Charts', 'meiku-charts' ) }, __( 'Live', 'meiku-charts' ) ),
 				updated && Number.isFinite( updated.getTime() ) && el( 'time', { dateTime: updated.toISOString() }, __( 'Updated', 'meiku-charts' ), ' ', updated.toLocaleString( window.meikuChartsEditor.locale ) ) ),
 			liveAction && el( 'div', { role: 'alert', className: 'meiku-charts-replacement meiku-live-warning' },
-				el( 'p', null, __( 'This will stop live updates for this chart', 'meiku-charts' ) ),
+				el( 'p', null, __( 'This will stop live updates for this chart.', 'meiku-charts' ) ),
 				el( wp.components.Button, { variant: 'secondary', autoFocus: true, onClick() {
 					focusNext.current = liveAction.trigger;
 					editOriginal.current = null;
