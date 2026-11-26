@@ -69,9 +69,11 @@ function meiku_charts_admin_header( $active, $has_published = null ) {
 				</a>
 			<?php endforeach; ?>
 		</nav>
+		<?php if ( 'move' !== $active ) : ?>
 		<a class="button meiku-button-primary meiku-admin-add" href="<?php echo esc_url( meiku_charts_new_url() ); ?>">
 			<span aria-hidden="true">+</span><?php esc_html_e( 'Add a chart', 'meiku-charts' ); ?>
 		</a>
+		<?php endif; ?>
 	</div>
 	<?php
 	meiku_charts_review_notice( $has_published );
@@ -422,6 +424,18 @@ function meiku_charts_connections_screen() {
 		</div>
 		<?php meiku_charts_admin_ai(); ?>
 		<div class="meiku-connections-grid">
+			<section class="meiku-panel meiku-section">
+				<div class="meiku-section-title">
+					<?php meiku_charts_admin_icon( 'table.svg', 36 ); ?>
+					<div>
+						<p class="meiku-eyebrow"><?php esc_html_e( 'Free', 'meiku-charts' ); ?></p>
+						<h2><?php esc_html_e( 'Bring your tables', 'meiku-charts' ); ?></h2>
+					</div>
+				</div>
+				<?php meiku_charts_admin_scene( 'maker-help', 527, __( 'A Meiku character selects a color for a chart.', 'meiku-charts' ) ); ?>
+				<p><?php esc_html_e( 'Review your existing tables and choose which ones to move.', 'meiku-charts' ); ?></p>
+				<?php meiku_charts_move_link(); ?>
+			</section>
 			<section class="meiku-panel meiku-section" aria-labelledby="meiku-sheets-title">
 				<div class="meiku-section-title">
 					<?php meiku_charts_admin_icon( 'nav-sheets.svg', 36 ); ?>
@@ -468,6 +482,7 @@ function meiku_charts_help_screen() {
 	?>
 	<div class="wrap meiku-admin">
 		<?php meiku_charts_admin_header( 'help' ); ?>
+		<p><?php meiku_charts_move_link(); ?></p>
 		<div class="meiku-screen-heading">
 			<h1 tabindex="-1"><?php esc_html_e( 'Help', 'meiku-charts' ); ?></h1>
 			<p><?php esc_html_e( 'Find answers for charts, tables and embeds in WordPress.', 'meiku-charts' ); ?></p>
@@ -504,6 +519,27 @@ function meiku_charts_help_screen() {
 				</details>
 			</section>
 		</div>
+	</div>
+	<?php
+}
+
+/** Link to the read-only discovery step. */
+function meiku_charts_move_link() {
+	?>
+	<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=meiku-charts-move' ) ); ?>"><?php esc_html_e( 'Find tables to move', 'meiku-charts' ); ?></a>
+	<?php
+}
+
+function meiku_charts_move_screen() {
+	meiku_charts_enqueue_service();
+	?>
+	<div class="wrap meiku-admin">
+		<?php meiku_charts_admin_header( 'move' ); ?>
+		<div class="meiku-screen-heading meiku-move-heading">
+		<h1><?php esc_html_e( 'Bring your tables', 'meiku-charts' ); ?></h1>
+		<p><?php esc_html_e( 'Tables in [table id=…] shortcodes, WordPress Table blocks and classic HTML tables.', 'meiku-charts' ); ?></p>
+		</div>
+		<div data-meiku-move="wizard"></div>
 	</div>
 	<?php
 }

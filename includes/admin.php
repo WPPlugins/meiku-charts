@@ -17,7 +17,7 @@ function meiku_charts_external_services() {
 	$text .= '<p>' . esc_html__( 'On public domains, the script requests a site pass from https://lic.meikucharts.com/h/ followed by the page hostname and, if needed, its parent domains. With a license attribute, it may also request https://meikucharts.com/v1/license with the public site key and hostname.', 'meiku-charts' ) . '</p>';
 	$text .= '<p>' . esc_html__( 'License requests omit cookies and the referrer. Like other web requests, service requests expose the visitor’s IP address and browser request headers to the service provider.', 'meiku-charts' ) . '</p>';
 	$text .= '<p>' . esc_html__( 'The browser may store a signed site pass or an hourly no-pass marker in localStorage at mk:s:<host>, and a signed key verdict at mk:v:<key>:<host>. Valid verdicts are refreshed after a day and expire as specified by the service.', 'meiku-charts' ) . '</p>';
-	$text .= '<p>' . esc_html__( 'The plugin makes no outbound PHP requests and stores no options or metadata. Chart data is saved in the post content. Adding a chart enables the external rendering service on that page.', 'meiku-charts' ) . '</p>';
+	$text .= '<p>' . esc_html__( 'Chart data is saved in post content. Migration stores local markers and Undo revision references. Adding a chart enables the external rendering service on that page.', 'meiku-charts' ) . '</p>';
 	$text .= '<p>' . esc_html__( 'Live embeds fetch the latest version from lic.meikucharts.com. They may send the public page address to meikucharts.com once a day or request a sheet refresh. These requests omit cookies and the referrer.', 'meiku-charts' ) . '</p>';
 	$text .= '<p><a href="https://meikucharts.com/terms">' . __( 'Meiku Charts terms', 'meiku-charts' ) . '</a> · ';
 	$text .= '<a href="https://meikucharts.com/privacy">' . __( 'Meiku Charts privacy policy', 'meiku-charts' ) . '</a></p>';
@@ -33,6 +33,7 @@ function meiku_charts_admin_menu() {
 	$icon = 'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="#a7aaad"><rect x="2" y="10" width="4" height="8" rx="1"/><rect x="8" y="6" width="4" height="12" rx="1"/><rect x="14" y="2" width="4" height="16" rx="1"/></svg>' );
 	add_menu_page( __( 'Meiku Charts', 'meiku-charts' ), __( 'Meiku Charts', 'meiku-charts' ), 'edit_posts', 'meiku-charts-library', 'meiku_charts_library_screen', $icon );
 	add_submenu_page( 'meiku-charts-library', __( 'All charts', 'meiku-charts' ), __( 'All charts', 'meiku-charts' ), 'edit_posts', 'meiku-charts-library', 'meiku_charts_library_screen' );
+	add_submenu_page( 'meiku-charts-library', __( 'Bring your tables', 'meiku-charts' ), __( 'Bring your tables', 'meiku-charts' ), 'edit_posts', 'meiku-charts-move', 'meiku_charts_move_screen' );
 	$add = add_submenu_page( 'meiku-charts-library', __( 'Add new', 'meiku-charts' ), __( 'Add new', 'meiku-charts' ), 'edit_posts', 'meiku-charts-new', '__return_null' );
 	add_submenu_page( 'meiku-charts-library', __( 'Connections', 'meiku-charts' ), __( 'Connections', 'meiku-charts' ), 'manage_options', 'meiku-charts-connections', 'meiku_charts_connections_screen' );
 	add_submenu_page( 'meiku-charts-library', __( 'Help', 'meiku-charts' ), __( 'Help', 'meiku-charts' ), 'edit_posts', 'meiku-charts-help', 'meiku_charts_help_screen' );
@@ -76,14 +77,20 @@ add_action( 'admin_menu', 'meiku_charts_redirect_settings', 1 );
  * @return void
  */
 function meiku_charts_admin_style( $hook ) {
-	$screens = array( 'toplevel_page_meiku-charts-library', 'meiku-charts_page_meiku-charts-connections', 'meiku-charts_page_meiku-charts-help' );
+	$screens = array( 'toplevel_page_meiku-charts-library', 'meiku-charts_page_meiku-charts-connections', 'meiku-charts_page_meiku-charts-help', 'meiku-charts_page_meiku-charts-move' );
 	if ( ! in_array( $hook, $screens, true ) ) {
 		return;
 	}
 	$file          = dirname( __DIR__ ) . '/meiku-charts.php';
-	$asset_version = '1.5.0';
+	$asset_version = '1.6.0';
 	wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array( 'meiku-charts-font' ), $asset_version );
 	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
+	if ( in_array( $hook, array( 'toplevel_page_meiku-charts-library', 'meiku-charts_page_meiku-charts-move' ), true ) ) {
+		wp_enqueue_script( 'meiku-charts-move', plugins_url( 'move.js', $file ), array( 'wp-api-fetch', 'wp-i18n', 'wp-date' ), $asset_version, true );
+		wp_set_script_translations( 'meiku-charts-move', 'meiku-charts' );
+		wp_localize_script( 'meiku-charts-move', 'meikuMove', array( 'user' => get_current_user_id(), 'site' => get_current_blog_id(), 'dateFormat' => get_option( 'date_format' ),
+			'home' => home_url( '/' ), 'library' => admin_url( 'admin.php?page=meiku-charts-library' ), 'url' => admin_url( 'admin.php?page=meiku-charts-move' ) ) );
+	}
 	if ( 'toplevel_page_meiku-charts-library' === $hook ) {
 		wp_enqueue_script( 'meiku-charts-return' );
 		wp_enqueue_style( 'meiku-charts-return' );

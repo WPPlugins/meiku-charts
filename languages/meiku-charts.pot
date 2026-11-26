@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.5.0\n"
+"Project-Id-Version: Meiku Charts 1.6.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -1347,7 +1347,7 @@ msgid "The Meiku duo compares a spreadsheet with its chart."
 msgstr ""
 
 #: includes/admin.php
-msgid "The plugin makes no outbound PHP requests and stores no options or metadata. Chart data is saved in the post content. Adding a chart enables the external rendering service on that page."
+msgid "Chart data is saved in post content. Migration stores local markers and Undo revision references. Adding a chart enables the external rendering service on that page."
 msgstr ""
 
 #: includes/abilities.php
@@ -1573,4 +1573,171 @@ msgid "Your credit"
 msgstr ""
 
 msgid "Updated"
+msgstr ""
+
+msgid "The rows cannot be read. Export the table as CSV."
+msgstr ""
+
+msgid "Split the table into parts with 1–1,000 rows and 1–12 columns."
+msgstr ""
+
+msgid "Formula results become fixed values."
+msgstr ""
+
+msgid "Formulas appear as text."
+msgstr ""
+
+msgid "Footer rows become ordinary rows."
+msgstr ""
+
+msgid "Custom styling and commands are omitted."
+msgstr ""
+
+msgid "Hidden rows are omitted."
+msgstr ""
+
+msgid "Hidden columns are omitted."
+msgstr ""
+
+msgid "Merged cells split into separate cells."
+msgstr ""
+
+msgid "Links keep their labels but lose their destinations."
+msgstr ""
+
+msgid "Images are omitted."
+msgstr ""
+
+msgid "Line breaks become spaces."
+msgstr ""
+
+msgid "Text formatting becomes plain text."
+msgstr ""
+
+msgid "Add at least one visible data row and column."
+msgstr ""
+
+msgid "sorting"
+msgstr ""
+
+msgid "search"
+msgstr ""
+
+msgid "pagination"
+msgstr ""
+
+msgid "This layout cannot be read safely. Export it as CSV."
+msgstr ""
+
+msgid "Please try again."
+msgstr ""
+
+msgid "Tables found: %d"
+msgstr ""
+
+msgid "Original table"
+msgstr ""
+
+msgid "Activate the source plugin to see its original rendering."
+msgstr ""
+
+msgid "Remove the credit with Pro"
+msgstr ""
+
+msgid "Can't move"
+msgstr ""
+
+msgid "Moves with changes"
+msgstr ""
+
+msgid "Moves as is"
+msgstr ""
+
+msgid "Moved"
+msgstr ""
+
+msgid "Gets: %s"
+msgstr ""
+
+msgid "Review selection"
+msgstr ""
+
+msgid "Find"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Find tables"
+msgstr ""
+
+msgid "Copy to Meiku Charts"
+msgstr ""
+
+msgid "Replace in posts"
+msgstr ""
+
+msgid "%1$d tables, %2$d posts will change."
+msgstr ""
+
+msgid "Undo all"
+msgstr ""
+
+msgid "We found %d tables you can move here"
+msgstr ""
+
+msgid "Bring your tables"
+msgstr ""
+
+msgid "Review your existing tables and choose which ones to move."
+msgstr ""
+
+msgid "Find tables to move"
+msgstr ""
+
+msgid "Tables in [table id=…] shortcodes, WordPress Table blocks and classic HTML tables."
+msgstr ""
+
+msgid "Previous tables"
+msgstr ""
+
+msgid "Next tables"
+msgstr ""
+
+msgid "Copies are ready in All charts."
+msgstr ""
+
+msgid "Selected posts have been updated."
+msgstr ""
+
+msgid "Remove custom embed parameters and review this table again."
+msgstr ""
+
+msgid "Used in %d post"
+msgid_plural "Used in %d posts"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Move %d table"
+msgid_plural "Move %d tables"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d table moved."
+msgid_plural "%d tables moved."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "%d post updated."
+msgid_plural "%d posts updated."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Go to All charts"
+msgstr ""
+
+msgid "View post"
 msgstr ""

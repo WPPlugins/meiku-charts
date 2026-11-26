@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Bar, line and pie charts, graphs and live data tables. Ask ChatGPT or Claude for
 
 Meiku Charts (MeikuCharts) makes animated charts, graphs and live tables. Ask ChatGPT or Claude to chart your data, then paste the answer into a Meiku Chart block.
 
-Readers hover to see values, sort and search tables, or press "Chart this column".
+Move tables from other table plugins and WordPress Table blocks — see what changes before anything is touched.
 
 Paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or try an example. Files stay in your browser.
 On a published post, choose Edit chart, make your changes, then Send to WordPress. Preview the update and use Undo if needed. All charts and the block editor also open the maker.
@@ -71,7 +71,7 @@ Meiku Charts → All charts has live previews, search, filters, and links to edi
 Charts follow your theme's light or dark mode. Charts and tables work with a keyboard and screen readers, and respect reduced motion.
 
 The script loads on pages with charts, in the block editor and chart library.
-Chart data stays in post content. The plugin stores no settings or metadata.
+Chart data stays in post content. Migration stores local markers and Undo revision references.
 
 = Free and Pro =
 
@@ -230,7 +230,13 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 17. Check column types and preview the live table before inserting it.
 18. Edit a chart on your post, then send it back to WordPress.
 
+19. Review tables before moving them. See which ones move as is, what changes, and which need editing first.
+
 == Changelog ==
+
+= 1.6.0 =
+
+* Preview, copy and replace existing tables. Undo changes in individual posts or a batch.
 
 = 1.5.0 =
 * Live embeds stay connected when pasted or converted. Open their source from a post, the block, or All charts.

@@ -302,3 +302,64 @@
 }
 
 .meiku-admin section:has(#meiku-sheets-title) p.meiku-eyebrow { margin-top: 16px; }
+
+[data-meiku-move="banner"]:not(:empty) { display:flex; gap:.8em; align-items:center; flex-wrap:wrap; margin:12px 0; padding:8px 14px; background:#edf4fb; color:#203951; }
+[data-meiku-move="wizard"] article { margin-block:12px; }
+[data-meiku-move="wizard"] .button, [data-meiku-move="wizard"] select { min-height:44px; margin:4px; }
+.meiku-move-previews { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.meiku-move-previews section { min-width:0; }
+.meiku-move-previews iframe { width:100%; min-height:220px; border:1px solid #becbd3; box-sizing:border-box; }
+@media (max-width:760px) { .meiku-move-previews { grid-template-columns:minmax(0,1fr); } }
+
+.meiku-move-overview { display:flex; flex-wrap:wrap; gap:10px 20px; padding:14px 0; border-bottom:1px solid #bccbd2; }
+.meiku-move-list article { padding:16px 20px; }
+.meiku-move-list p:empty { display:none; }
+.meiku-move-list label { display:inline-flex; align-items:center; min-height:44px; gap:8px; }
+.meiku-move-list .meiku-move-ok { color:#215d43; }
+.meiku-move-list .meiku-move-blocked { color:#91282d; }
+.meiku-move-list .meiku-move-changes { color:#394755; }
+.meiku-move-list .meiku-move-previews small { margin-inline-start:6px; }
+
+.meiku-move-credit { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+
+.meiku-admin .meiku-move-heading { margin:28px 0 22px; }
+.meiku-move-heading h1 { margin-bottom:8px; }
+[data-meiku-move="wizard"] { max-width:1100px; }
+[data-meiku-move="wizard"] h2 { margin:22px 0 12px; }
+.meiku-move-steps { display:flex; flex-wrap:wrap; gap:8px 16px; list-style:none; padding:0 0 16px; margin:0; border-bottom:1px solid #c7ced5; }
+.meiku-move-steps li { display:flex; align-items:center; gap:6px; margin:0; color:#4b5663; }
+.meiku-move-steps li span { display:grid; place-items:center; width:23px; height:23px; border-radius:50%; border:1px solid #aab5bf; background:#fff; }
+.meiku-move-steps [aria-current] { color:#173f63; }
+.meiku-move-steps [aria-current] span { color:#fff; background:#173f63; border-color:#173f63; }
+.meiku-move-steps .is-complete span { color:#175438; background:#e7f5ed; border-color:#9bbca8; }
+.meiku-move-overview { border:0; gap:6px; padding:0 0 6px; }
+.meiku-admin .meiku-chip { display:inline-flex; align-items:center; border:1px solid transparent; border-radius:99px; padding:3px 10px; font:600 12px/1.4 "Meiku Inter",system-ui,sans-serif; white-space:normal; }
+.meiku-admin .meiku-chip.meiku-ok { background:#e7f4ec; color:#1c573a; }
+.meiku-admin .meiku-chip.meiku-changes { background:#fff1d4; color:#6b4200; }
+.meiku-admin .meiku-chip.meiku-blocked { background:#fce8e7; color:#862e31; }
+.meiku-admin .meiku-chip[aria-pressed="true"] { box-shadow:inset 0 0 0 2px currentColor; }
+.meiku-admin .meiku-move-list article { padding:12px 16px; margin:8px 0; }
+.meiku-move-card-head,.meiku-move-meta { display:flex; align-items:center; flex-wrap:wrap; gap:5px 14px; }
+.meiku-move-meta { align-items:baseline; color:#495766; font-size:13px; }
+.meiku-move-meta summary { cursor:pointer; color:#174d73; text-decoration:underline; }
+.meiku-move-meta time { margin-inline-start:auto; }
+.meiku-move-meta ul,.meiku-move-loss { padding-inline-start:20px; list-style:disc; margin:6px 0; }
+.meiku-move-loss li { margin-bottom:3px; }
+.meiku-admin .meiku-move-gets,.meiku-admin .meiku-move-reason { margin:6px 0; }
+.meiku-move-gets::before,.meiku-move-success::before { content:"✓"; color:#1d6542; font-weight:700; margin-inline-end:7px; }
+.meiku-move-footer { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; position:sticky; bottom:0; z-index:3; margin:14px 0 0; padding:8px 12px; border:1px solid #cad1d5; border-radius:10px; background:#fff; box-shadow:0 -3px 12px #24364b0d; }
+.meiku-move-list { scroll-margin-bottom:82px; }
+.meiku-move-list :is(button,input,summary,a):focus-visible { scroll-margin-block:50px 90px; }
+.meiku-move-previews { margin:12px 0; }
+.meiku-move-previews section { border:1px solid #d5dcdf; border-radius:8px; padding:10px; background:#fff; }
+.meiku-move-previews iframe { display:block; min-height:0; height:64px; max-height:360px; border:0; }
+.meiku-move-success { padding:14px 16px; color:#174b32; background:#e7f4ec; border-radius:8px; }
+.meiku-move-results { list-style:none; margin:12px 0; padding:0; }
+.meiku-move-results li { background:#fff; border-bottom:1px solid #d5dcdf; padding:10px 14px; display:flex; align-items:center; gap:12px; justify-content:space-between; }
+.meiku-move-results li p { margin:3px 0; }
+.meiku-move-results li strong { display:block; }
+@media(max-width:540px) {
+	.meiku-move-meta time { margin-inline-start:0; }
+	.meiku-move-footer { padding:6px; }
+	.meiku-move-steps { gap:6px 12px; }
+}

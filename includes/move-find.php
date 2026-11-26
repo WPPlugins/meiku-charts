@@ -1,0 +1,117 @@
+<?php
+/** Locate supported placements and retain byte offsets for exact replacement. */
+defined( 'ABSPATH' ) || exit;
+
+function meiku_charts_move_html( $html, $title ) {
+	$blocked = array( 'title' => $title, 'rows' => 0, 'columns' => 0, 'spec' => null, 'loss' => array(), 'gets' => array(),
+		'reason' => __( 'This layout cannot be read safely. Export it as CSV.', 'meiku-charts' ) );
+	if ( ! class_exists( 'DOMDocument' ) ) {
+		return $blocked;
+	}
+	$dom = new DOMDocument();
+	$dom->loadHTML( '<meta charset="utf-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING );
+	$tables = $dom->getElementsByTagName( 'table' );
+	if ( 1 !== $tables->length ) {
+		return $blocked;
+	}
+	$table = $tables->item( 0 );
+	$data = array();
+	$occupied = array();
+	$head = false;
+	foreach ( $table->getElementsByTagName( 'tr' ) as $r => $tr ) {
+		$row = array();
+		$c = 0;
+		foreach ( $tr->childNodes as $cell ) {
+			if ( ! in_array( $cell->nodeName, array( 'td', 'th' ), true ) ) {
+				continue;
+			}
+			while ( isset( $occupied[ $c ] ) && $occupied[ $c ] > $r ) {
+				$row[] = '#rowspan#';
+				++$c;
+			}
+			$head = $head || ( 0 === $r && 'th' === $cell->nodeName );
+			$value = '';
+			foreach ( $cell->childNodes as $node ) {
+				$value .= $dom->saveHTML( $node );
+			}
+			$span = min( 13, max( 1, (int) $cell->getAttribute( 'colspan' ) ) );
+			for ( $j = 0; $j < $span; ++$j, ++$c ) {
+				$row[] = $j ? '#colspan#' : $value;
+				$occupied[ $c ] = $r + max( 1, (int) $cell->getAttribute( 'rowspan' ) );
+			}
+		}
+		while ( isset( $occupied[ $c ] ) && $occupied[ $c ] > $r ) {
+			$row[] = '#rowspan#';
+			++$c;
+		}
+		$data[] = $row;
+	}
+	$captions = $table->getElementsByTagName( 'caption' );
+	return meiku_charts_move_convert( $captions->length ? $captions->item( 0 )->textContent : $title, $data,
+		array( 'table_head' => $head, 'table_foot' => $table->getElementsByTagName( 'tfoot' )->length,
+			'extra_css_classes' => $table->getAttribute( 'class' ) . $table->getAttribute( 'style' ) . ( preg_match( '/<(?:td|th|tr|figure)\b[^>]*\s(?:style|class)=/i', str_replace( 'class="wp-block-table"', '', $html ) ) ? 'layout' : '' ) ), array() );
+}
+
+function meiku_charts_move_placements( $post ) {
+	$text = $post->post_content;
+	$items = array();
+	$occurrences = array();
+	$parser = new WP_Block_Parser();
+	$parser->document = $text;
+	$stack = array();
+	$last = 0;
+	$add = static function ( $start, $len, $id, $html, $overrides = false ) use ( &$items, &$occurrences, $post, $text ) {
+		$digest = hash( 'sha256', $html );
+		$occurrences[ $digest ] = 1 + ( $occurrences[ $digest ] ?? 0 );
+		$key = '' !== $id ? 's:' . $id : 'p:' . $post->ID . ':' . $digest . ':' . $occurrences[ $digest ];
+		if ( $overrides ) {
+			$key .= ':' . $post->ID . ':' . $start;
+		}
+		$items[] = array( 'overrides' => $overrides, 'key' => $key, 'start' => $start, 'length' => $len, 'html' => $html, 'id' => $id,
+			'hash' => hash( 'sha256', substr( $text, $start, $len ) ) );
+	};
+	$classic = static function ( $part, $base ) use ( $add ) {
+		// Ignore comments, examples, and existing Meiku fallbacks.
+		$pattern = '~<!--.*?-->(*SKIP)(*F)|<(pre|code|script|style|live-chart)\b[^>]*>.*?</\1\s*>(*SKIP)(*F)|<table\b[^>]*>.*?</table\s*>|<(?:\"[^\"]*\"|\'[^\']*\'|[^\'\"<>])+>(*SKIP)(*F)|(?<!\[)\[table\s+[^\]]+\](?!\])~is';
+		preg_match_all( $pattern, $part, $matches, PREG_OFFSET_CAPTURE );
+		foreach ( $matches[0] as $match ) {
+			list( $raw, $offset ) = $match;
+			if ( '<' === $raw[0] ) {
+				$add( $base + $offset, strlen( $raw ), '', $raw );
+			} else {
+				$attrs = shortcode_parse_atts( trim( substr( $raw, 6, -1 ), " /\t\n\r" ) );
+				if ( isset( $attrs['id'] ) && preg_match( '/^[a-zA-Z0-9_-]+$/D', $attrs['id'] ) ) {
+					$add( $base + $offset, strlen( $raw ), $attrs['id'], '', 1 !== count( $attrs ) );
+				}
+			}
+		}
+	};
+	while ( true ) {
+		list( $type, $name, $attrs, $start, $length ) = $parser->next_token();
+		if ( ! $stack ) {
+			$classic( substr( $text, $last, null === $start ? strlen( $text ) : $start - $last ), $last );
+		}
+		if ( 'no-more-tokens' === $type ) {
+			break;
+		}
+		$last = $start + $length;
+		$parser->offset = $last;
+		if ( 'block-opener' === $type ) {
+			$stack[] = array( $name, $start, $last );
+		} elseif ( 'void-block' === $type && 'tablepress/table' === $name && ! empty( $attrs['id'] ) ) {
+			$add( $start, $length, (string) $attrs['id'], '', ! empty( $attrs['parameters'] ) );
+		} elseif ( 'block-closer' === $type && $stack ) {
+			list( $open, $begin, $inside ) = array_pop( $stack );
+			if ( $open !== $name ) {
+				continue;
+			}
+			$raw = substr( $text, $inside, $start - $inside );
+			if ( 'core/table' === $name || ( in_array( $name, array( 'core/html', 'core/freeform' ), true ) && preg_match( '~^\s*<table\b.*</table>\s*$~isD', $raw ) ) ) {
+				$add( $begin, $last - $begin, '', $raw );
+			} elseif ( in_array( $name, array( 'core/shortcode', 'core/paragraph' ), true ) && preg_match( '/^\s*\[table\s+id=["\x27]?([a-zA-Z0-9_-]+)["\x27]?\s*\/?\]\s*$/D', preg_replace( '~^\s*<p>|</p>\s*$~i', '', $raw ), $m ) ) {
+				$add( $begin, $last - $begin, $m[1], '' );
+			}
+		}
+	}
+	return $items;
+}

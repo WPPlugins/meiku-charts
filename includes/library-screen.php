@@ -294,6 +294,7 @@ function meiku_charts_library_screen() {
 		?>
 		data-mobile-detail<?php endif; ?>>
 		<?php meiku_charts_admin_header( 'library', $library['has_published'] ); ?>
+		<div data-meiku-move="banner"></div>
 		<div class="meiku-screen-heading">
 			<h1 tabindex="-1"><?php esc_html_e( 'All charts', 'meiku-charts' ); ?></h1>
 			<p><?php esc_html_e( 'Find charts and tables in posts you can edit.', 'meiku-charts' ); ?></p>
