@@ -241,7 +241,7 @@ function meiku_charts_move_write( $req ) {
 				if ( is_wp_error( $markup ) ) {
 					return $markup;
 				}
-				$result['draft'] = wp_insert_post( wp_slash( array( 'post_title' => $entry['title'], 'post_name' => 'meiku-move-' . md5( $key ),
+				$result['draft'] = wp_insert_post( wp_slash( array( 'post_title' => sanitize_text_field( $entry['title'] ), 'post_name' => 'meiku-move-' . md5( $key ),
 					'post_type' => 'post', 'post_status' => 'draft', 'post_content' => $markup, 'meta_input' => array( '_meiku_move_' . md5( $key ) => 'copy' ) ) ), true );
 				if ( is_wp_error( $result['draft'] ) ) {
 					return $result['draft'];

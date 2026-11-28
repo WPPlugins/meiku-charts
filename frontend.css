@@ -16,3 +16,16 @@
 		display: block !important;
 	}
 }
+
+.meiku-charts-embed > live-chart:not(:defined) > table {
+	display: block;
+	width: 100%;
+	max-height: var(--meiku-fallback-height, 100%);
+	overflow: auto;
+	border-collapse: collapse;
+}
+
+.meiku-charts-embed > live-chart:not(:defined) > table :is(th, td) {
+	padding: 8px 12px;
+	text-align: start;
+}

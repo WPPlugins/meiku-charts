@@ -64,7 +64,7 @@ function meiku_charts_move_html( $html, $title ) {
 		$data[] = $row;
 	}
 	$captions = $table->getElementsByTagName( 'caption' );
-	return meiku_charts_move_convert( $captions->length ? $captions->item( 0 )->textContent : $title, $data,
+	return meiku_charts_move_convert( $captions->length ? sanitize_text_field( $captions->item( 0 )->textContent ) : sanitize_text_field( $title ), $data,
 		array( 'table_head' => $head, 'table_foot' => $table->getElementsByTagName( 'tfoot' )->length,
 			'extra_css_classes' => $table->getAttribute( 'class' ) . $table->getAttribute( 'style' ) . ( preg_match( '/<(?:td|th|tr|figure)\b[^>]*\s(?:style|class)=/i', str_replace( 'class="wp-block-table"', '', $html ) ) ? 'layout' : '' ) ), array() );
 }

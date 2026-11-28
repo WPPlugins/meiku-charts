@@ -82,12 +82,12 @@ function meiku_charts_admin_style( $hook ) {
 		return;
 	}
 	$file          = dirname( __DIR__ ) . '/meiku-charts.php';
-	$asset_version = '1.8.0-2';
+	$asset_version = '1.8.1';
 	wp_enqueue_style( 'meiku-charts-admin', plugins_url( 'admin.css', $file ), array( 'meiku-charts-font' ), $asset_version );
 	wp_enqueue_script( 'meiku-charts-admin', plugins_url( 'admin.js', $file ), array(), $asset_version, true );
 	if ( in_array( $hook, array( 'toplevel_page_meiku-charts-library', 'meiku-charts_page_meiku-charts-move' ), true ) ) {
 		wp_enqueue_script( 'meiku-charts-move', plugins_url( 'move.js', $file ), array( 'wp-api-fetch', 'wp-i18n', 'wp-date', 'meiku-charts-data-input' ), $asset_version, true );
-		wp_set_script_translations( 'meiku-charts-move', 'meiku-charts' );
+		wp_set_script_translations( 'meiku-charts-move', 'meiku-charts', plugin_dir_path( $file ) . 'languages' );
 		wp_localize_script( 'meiku-charts-move', 'meikuMove', array( 'user' => get_current_user_id(), 'site' => get_current_blog_id(), 'dateFormat' => get_option( 'date_format' ), 'locale' => str_replace( '_', '-', get_user_locale() ),
 			'home' => home_url( '/' ), 'library' => admin_url( 'admin.php?page=meiku-charts-library' ), 'url' => admin_url( 'admin.php?page=meiku-charts-move' ) ) );
 	}
@@ -96,7 +96,7 @@ function meiku_charts_admin_style( $hook ) {
 		wp_enqueue_style( 'meiku-charts-return' );
 		wp_enqueue_style( 'meiku-charts-library', plugins_url( 'library.css', $file ), array( 'meiku-charts-admin' ), $asset_version );
 		wp_enqueue_script( 'meiku-charts-library', plugins_url( 'library.js', $file ), array( 'meiku-charts-paste', 'wp-i18n', 'utils' ), $asset_version, true );
-		wp_set_script_translations( 'meiku-charts-library', 'meiku-charts' );
+		wp_set_script_translations( 'meiku-charts-library', 'meiku-charts', plugin_dir_path( $file ) . 'languages' );
 	}
 }
 add_action( 'admin_enqueue_scripts', 'meiku_charts_admin_style' );

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Meiku Charts
  * Description: Animated charts and live tables from Meiku Charts, with a paste block and shortcode.
- * Version: 1.8.0
+ * Version: 1.8.1
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Meiku Charts
@@ -60,26 +60,27 @@ function meiku_charts_welcome_redirect() {
 add_action( 'admin_init', 'meiku_charts_welcome_redirect' );
 
 function meiku_charts_init() {
-	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.8.0', true );
-	wp_set_script_translations( 'meiku-charts-return', 'meiku-charts' );
-	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.8.0' );
+	load_plugin_textdomain( 'meiku-charts', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	wp_register_script( 'meiku-charts-return', plugins_url( 'return.js', __FILE__ ), array( 'meiku-charts-paste', 'wp-i18n', 'wp-api-fetch' ), '1.8.1', true );
+	wp_set_script_translations( 'meiku-charts-return', 'meiku-charts', plugin_dir_path( __FILE__ ) . 'languages' );
+	wp_register_style( 'meiku-charts-return', plugins_url( 'return.css', __FILE__ ), array(), '1.8.1' );
 	wp_register_style( 'meiku-charts-font', plugins_url( 'inter.css', __FILE__ ), array(), '1.3.0' );
-	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.8.0', true );
+	wp_register_script( 'meiku-charts-paste', plugins_url( 'paste.js', __FILE__ ), array(), '1.8.1', true );
 	wp_register_script( 'meiku-charts-examples', plugins_url( 'examples.js', __FILE__ ), array(), '1.3.0', true );
-	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.8.0', true );
+	wp_register_script( 'meiku-charts-data-input', plugins_url( 'data-input.js', __FILE__ ), array(), '1.8.1', true );
 	wp_register_script( 'meiku-charts-data-update', plugins_url( 'data-update.js', __FILE__ ), array( 'meiku-charts-data-input' ), '1.3.0', true );
 	wp_register_script(
 		'meiku-charts-data-editor',
 		plugins_url( 'data-editor.js', __FILE__ ),
 		array( 'meiku-charts-paste', 'meiku-charts-data-update', 'wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
-		'1.8.0',
+		'1.8.1',
 		true
 	);
 	wp_register_script(
 		'meiku-charts-editor',
 		plugins_url( 'editor.js', __FILE__ ),
 		array( 'meiku-charts-paste', 'meiku-charts-return', 'meiku-charts-examples', 'meiku-charts-data-editor', 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n', 'wp-data', 'wp-notices', 'wp-shortcode', 'wp-dom-ready', 'wp-hooks' ),
-		'1.8.0',
+		'1.8.1',
 		true
 	);
 	wp_add_inline_script(
@@ -97,8 +98,8 @@ function meiku_charts_init() {
 		) . ';',
 		'before'
 	);
-	wp_set_script_translations( 'meiku-charts-editor', 'meiku-charts' );
-	wp_set_script_translations( 'meiku-charts-data-editor', 'meiku-charts' );
+	wp_set_script_translations( 'meiku-charts-editor', 'meiku-charts', plugin_dir_path( __FILE__ ) . 'languages' );
+	wp_set_script_translations( 'meiku-charts-data-editor', 'meiku-charts', plugin_dir_path( __FILE__ ) . 'languages' );
 	register_block_type( __DIR__, array( 'render_callback' => 'meiku_charts_render' ) );
 	add_shortcode( 'meiku_chart', 'meiku_charts_shortcode' );
 }
@@ -142,8 +143,8 @@ add_action( 'enqueue_block_assets', 'meiku_charts_editor_service' );
  * @return void
  */
 function meiku_charts_enqueue() {
-	wp_enqueue_style( 'meiku-charts-frontend', plugins_url( 'frontend.css', __FILE__ ), array(), '1.2.0' );
-	wp_enqueue_script( 'meiku-charts-layout', plugins_url( 'frontend.js', __FILE__ ), array(), '1.2.0', true );
+	wp_enqueue_style( 'meiku-charts-frontend', plugins_url( 'frontend.css', __FILE__ ), array(), '1.8.1' );
+	wp_enqueue_script( 'meiku-charts-layout', plugins_url( 'frontend.js', __FILE__ ), array(), '1.8.1', true );
 	meiku_charts_enqueue_service( array( 'meiku-charts-layout' ) );
 }
 
@@ -216,7 +217,10 @@ function meiku_charts_embed_markup( $spec, $attributes, $geometry = '', $eager =
 	if ( ! is_string( $fallback ) || strlen( $fallback ) > 512 * 1024 || ! preg_match( '/^\s*<table\b/i', $fallback ) ) {
 		$fallback = '';
 	}
-	$fallback = true === ( $attributes['dataFallback'] ?? false ) ? meiku_charts_data_fallback( json_decode( $spec ), $eager ) : wp_kses_post( $fallback );
+	$fallback = wp_kses_post( $fallback );
+	if ( '' === $fallback || true === ( $attributes['dataFallback'] ?? false ) ) {
+		$fallback = meiku_charts_data_fallback( json_decode( $spec ), $eager );
+	}
 	$style    = '' === $geometry ? '' : ' style="' . esc_attr( $geometry ) . '"';
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Spec is validated HTML-safe JSON, and the fallback is KSES-filtered.
 	return '<live-chart' . ( $eager ? ' loading="eager"' : '' ) . $style . $license . meiku_charts_live_markup( $attributes ) . '><script type="application/json">' . $spec . '</script>' . $fallback . '</live-chart>';
@@ -232,7 +236,8 @@ function meiku_charts_render( $attributes ) {
 	if ( ! is_string( $spec ) ) {
 		return '';
 	}
-	$type    = json_decode( $spec )->type;
+	$data    = json_decode( $spec );
+	$type    = $data->type;
 	$table   = in_array( $type, array( 'table', 'story' ), true );
 	$classes = 'meiku-charts-embed' . ( $table ? ' meiku-charts-table' : ' meiku-charts-graph' );
 	// Critical geometry must be present even when this block renders after wp_head.
@@ -242,7 +247,20 @@ function meiku_charts_render( $attributes ) {
 			'style' => $table ? '' : 'container-type:inline-size;flex:1 1 100%',
 		)
 	);
-	$geometry = $table ? 'display:block;width:100%;height:auto' : 'display:flex;width:100%;height:clamp(300px,50cqw,640px);min-height:0;overflow:hidden';
+	$geometry = $table ? 'display:block;width:100%;height:auto' : 'display:flex;width:100%;height:clamp(300px,50cqw,640px);overflow:auto';
+	if ( 'table' === $type && is_array( $data->data->rows ?? null ) ) {
+		$options = $data->options ?? null;
+		$size = (int) ( $options->pageSize ?? $data->pageSize ?? 25 );
+		$rows = count( $data->data->rows );
+		$shown = min( $rows, max( 5, $size ) );
+		$controls = ! empty( $options->search ) || ! empty( $data->search ) ? 80 : 0;
+		$height = min( 1600, ( $shown * 48 ) + 84 + $controls + ( $shown < $rows ? 48 : 0 ) );
+		$limit = (int) ( $options->height ?? $data->height ?? 0 );
+		if ( $limit > 0 ) {
+			$height = min( $height, $limit + $controls + 42 );
+		}
+		$geometry .= ';min-height:' . $height . 'px;--meiku-fallback-height:' . $height . 'px';
+	}
 	meiku_charts_enqueue();
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core provides the escaped wrapper; the element helper safely serializes its own content.
 	return '<div ' . $wrapper . '>' . meiku_charts_embed_markup( $spec, $attributes, $geometry ) . '</div>';

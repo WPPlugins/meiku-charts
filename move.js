@@ -391,6 +391,9 @@
 		} else if ( name === 'review' ) {
 			review();
 		} else if ( name === 'apply' ) {
+			if ( state.fromWelcome ) {
+				node( 'p', __( 'Copy saves drafts. Replace updates the selected posts and lets you undo the changes.', 'meiku-charts' ), root );
+			}
 			const select = node( 'select', '', root );
 			select.setAttribute( 'aria-label', names.apply );
 			node( 'option', __( 'Copy to Meiku Charts', 'meiku-charts' ), select ).value = 'copy';
@@ -468,6 +471,7 @@
 				create.classList.remove( 'meiku-button-primary' );
 				create.textContent = __( 'Create a chart instead', 'meiku-charts' );
 				state.step = 'review';
+				state.fromWelcome = true;
 				persist();
 			} else {
 				title.textContent = __( 'Create your first chart or table', 'meiku-charts' );

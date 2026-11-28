@@ -3,14 +3,12 @@
 	'use strict';
 	const charts = Array.from( document.querySelectorAll( '.meiku-charts-embed > live-chart' ) );
 	const inferred = new WeakSet();
-	const exposed = new WeakSet();
 	const chartHeight = 'clamp(300px,50cqw,640px)';
 	function ready( chart ) {
 		const state = chart.getAttribute( 'state' ) || chart.getAttribute( 'data-live-charts-state' );
 		if ( state !== 'idle' ) {
 			return;
 		}
-		chart.style.removeProperty( 'min-height' );
 		chart.style.overflow = 'visible';
 		const kind = chart.getAttribute( 'data-live-charts-type' );
 		const graph = kind ? kind === 'chart' : chart.parentElement.classList.contains( 'meiku-charts-graph' );
@@ -28,59 +26,25 @@
 			}
 		}
 	}
-	function fallback() {
-		charts.forEach( function( chart ) {
-			const state = chart.getAttribute( 'state' ) || chart.getAttribute( 'data-live-charts-state' );
-			if ( state === 'idle' ) {
-				return;
-			}
-			exposed.add( chart );
-			chart.style.removeProperty( 'min-height' );
-			chart.style.height = 'auto';
-			chart.style.overflow = 'visible';
-			chart.style.display = 'block';
-		} );
-	}
 	const states = new MutationObserver( function( mutations ) {
 		mutations.forEach( function( mutation ) {
 			ready( mutation.target );
 		} );
 	} );
 	charts.forEach( function( chart ) {
-		const idle = chart.getAttribute( 'state' ) === 'idle' || chart.getAttribute( 'data-live-charts-state' ) === 'idle';
-		if ( ! idle && chart.querySelector( 'table' ) && chart.parentElement.classList.contains( 'meiku-charts-table' ) ) {
-			chart.style.minHeight = Math.ceil( chart.getBoundingClientRect().height ) + 'px';
+		if ( chart.parentElement.classList.contains( 'meiku-charts-table' ) ) {
+			const release = function() {
+				chart.style.removeProperty( 'min-height' );
+				chart.removeEventListener( 'input', release );
+				chart.removeEventListener( 'click', release );
+			};
+			chart.addEventListener( 'input', release );
+			chart.addEventListener( 'click', release );
 		}
 		states.observe( chart, { attributes: true, attributeFilter: [ 'state', 'data-live-charts-state', 'data-live-charts-type' ] } );
 		ready( chart );
 	} );
-	// Theme fonts can reflow the visible fallback after this footer dependency.
-	// Refresh before the element is defined, then release once at its first idle.
-	if ( document.fonts ) {
-		document.fonts.ready.then( function() {
-			if ( customElements.get( 'live-chart' ) ) {
-				return;
-			}
-			charts.forEach( function( chart ) {
-				if ( ! exposed.has( chart ) && chart.querySelector( 'table' ) && chart.parentElement.classList.contains( 'meiku-charts-table' ) ) {
-					chart.style.minHeight = Math.ceil( chart.getBoundingClientRect().height ) + 'px';
-				}
-			} );
-		} );
-	}
-	// Capture also covers the following module tag, parsed after this dependency.
-	document.addEventListener( 'error', function( event ) {
-		if ( event.target.matches?.( 'script[data-meiku-charts-service], script#meiku-charts-service-js' ) ) {
-			fallback();
-		}
-	}, true );
-	const grace = setTimeout( function() {
-		if ( ! customElements.get( 'live-chart' ) ) {
-			fallback();
-		}
-	}, 6000 );
 	customElements.whenDefined( 'live-chart' ).then( function() {
-		clearTimeout( grace );
 		charts.forEach( ready );
 	} );
 	function syncTheme() {

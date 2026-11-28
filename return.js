@@ -140,6 +140,15 @@
 		}
 	} );
 	window.meikuChartsReturn = { open };
+	function enableReturnButtons() {
+		document.querySelectorAll( '.meiku-return-menu [data-return-open]:disabled' ).forEach( ( button ) => {
+			button.disabled = false;
+		} );
+	}
+	enableReturnButtons();
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', enableReturnButtons, { once: true } );
+	}
 	document.addEventListener( 'click', ( event ) => {
 		const button = event.target.closest( '[data-return-open]' );
 		if ( ! button ) {

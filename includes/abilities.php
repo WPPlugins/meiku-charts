@@ -177,12 +177,13 @@ function meiku_charts_ability_parse_blocks( $content ) {
 	}
 	$blocks = array();
 	foreach ( $charts as $chart ) {
+		$fallback = meiku_charts_block_fallback( $chart );
 		$blocks[] = array(
 			'blockName'    => 'meiku-charts/chart',
 			'attrs'        => $chart,
 			'innerBlocks'  => array(),
-			'innerHTML'    => '',
-			'innerContent' => array(),
+			'innerHTML'    => $fallback,
+			'innerContent' => $fallback ? array( $fallback ) : array(),
 		);
 	}
 	return $blocks;
@@ -948,6 +949,8 @@ function meiku_charts_ability_replace_chart( $input ) {
 		$changed = $block['attrs'] !== $next;
 		if ( $changed ) {
 			$block['attrs'] = $next;
+			$block['innerHTML'] = meiku_charts_block_fallback( $next );
+			$block['innerContent'] = $block['innerHTML'] ? array( $block['innerHTML'] ) : array();
 		}
 	}
 	unset( $block );

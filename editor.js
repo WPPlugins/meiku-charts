@@ -93,15 +93,35 @@
 	// which removes every script child, including inert application/json.
 	function HtmlFragment( props ) {
 		const doc = new DOMParser().parseFromString( props.html, 'text/html' );
-		doc.querySelectorAll( 'script' ).forEach( ( node ) => node.remove() );
-		doc.querySelectorAll( '*' ).forEach( ( node ) => {
-			Array.from( node.attributes ).forEach( ( attribute ) => {
-				if ( /^on/i.test( attribute.name ) ) {
-					node.removeAttribute( attribute.name );
+		const allowed = new Set( [ 'p', 'div', 'span', 'section', 'article', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'br', 'hr',
+			'blockquote', 'pre', 'code', 'b', 'strong', 'i', 'em', 'u', 's', 'small', 'sup', 'sub',
+			'ul', 'ol', 'li', 'a', 'img', 'figure', 'figcaption', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td' ] );
+		const safe = doc.createElement( 'div' );
+		function append( parent, node ) {
+			if ( node.nodeType === 3 ) {
+				parent.appendChild( doc.createTextNode( node.textContent ) );
+			} else if ( allowed.has( node.localName ) && node.namespaceURI === 'http://www.w3.org/1999/xhtml' ) {
+				const copy = doc.createElement( node.localName );
+				if ( node.localName === 'img' ) {
+					copy.setAttribute( 'alt', node.getAttribute( 'alt' ) || '' );
+					const src = node.getAttribute( 'src' );
+					if ( src && /^https?:\/\//i.test( src ) ) {
+						copy.setAttribute( 'src', src );
+					}
 				}
-			} );
-		} );
-		return el( wp.components.SandBox, { html: doc.body.innerHTML, title: __( 'HTML preview', 'meiku-charts' ),
+				if ( [ 'td', 'th' ].includes( node.localName ) ) {
+					[ 'colspan', 'rowspan' ].forEach( ( name ) => {
+						if ( /^\d{1,3}$/.test( node.getAttribute( name ) || '' ) ) {
+							copy.setAttribute( name, node.getAttribute( name ) );
+						}
+					} );
+				}
+				Array.from( node.childNodes ).forEach( ( child ) => append( copy, child ) );
+				parent.appendChild( copy );
+			}
+		}
+		Array.from( doc.body.childNodes ).forEach( ( node ) => append( safe, node ) );
+		return el( wp.components.SandBox, { html: safe.innerHTML, title: __( 'HTML preview', 'meiku-charts' ),
 			styles: [ 'body{margin:0;font:16px/1.6 system-ui;color:#1e1e1e}img{max-width:100%;height:auto}a{color:#2271b1}' ] } );
 	}
 
@@ -932,6 +952,82 @@
 		wp.domReady( focusChart );
 	}
 
+	// Keep this data projection in sync with includes/data-fallback.php so
+	// blocks written by PHP validate when they are next opened in Gutenberg.
+	function saveTable( { attributes } ) {
+		let spec;
+		try {
+			spec = JSON.parse( attributes.spec );
+		} catch {
+			return null;
+		}
+		const data = spec?.data;
+		if ( ! data ) {
+			return null;
+		}
+		let columns;
+		let rows;
+		if ( Array.isArray( data.columns ) && Array.isArray( data.rows ) ) {
+			( { columns, rows } = data );
+		} else if ( Array.isArray( data.cells ) && Array.isArray( data.labels ) ) {
+			columns = [ 'Label', ...( data.columns || [] ) ];
+			rows = data.cells.slice( 0, 1000 ).map( ( cells, i ) => [ data.labels[ i ], ...( cells || [] ) ] );
+		} else if ( Array.isArray( data.links ) ) {
+			columns = [ 'Source', 'Target', 'Value' ];
+			rows = data.links.map( ( link ) => [ link?.source, link?.target, link?.value ] );
+		} else if ( Array.isArray( data.nodes ) ) {
+			columns = [ 'Label', 'Parent', 'Value' ];
+			rows = data.nodes.map( ( node ) => [ node?.label, node?.parentId, node?.value ] );
+		} else if ( Array.isArray( data.points ) ) {
+			columns = [ 'Label', 'Group', data.xTitle ?? 'X', data.yTitle ?? 'Y' ];
+			rows = data.points.map( ( point ) => [ point?.label, point?.group, point?.x, point?.y ] );
+		} else if ( Array.isArray( data.groups ) ) {
+			columns = [ 'Group', 'Value' ];
+			rows = [];
+			for ( const group of data.groups ) {
+				const observations = Array.isArray( group?.observations ) ? group.observations : [];
+				observations.slice( 0, 1000 - rows.length ).forEach( ( value ) => rows.push( [ group.label, value ] ) );
+				if ( rows.length === 1000 ) {
+					break;
+				}
+			}
+		} else if ( Array.isArray( data.labels ) && Array.isArray( data.series ) ) {
+			const series = data.series.slice( 0, 12 );
+			const format = spec.options?.format ?? spec.format ?? '';
+			columns = [ spec.options?.xTitle ?? spec.xTitle ?? 'Label', ...series.map( ( item ) => ( { name: item?.name, format } ) ) ];
+			rows = data.labels.slice( 0, 1000 ).map( ( label, i ) => [ label, ...series.map( ( item ) => item?.values?.[ i ] ) ] );
+		} else {
+			return null;
+		}
+		const text = ( value ) => typeof value === 'string' ? value : '';
+		const cell = ( value, format ) => {
+			if ( value && typeof value === 'object' ) {
+				value = value.text ?? value.label ?? value.value ?? value.status ?? '';
+			}
+			if ( typeof value === 'number' ) {
+				const prefix = { 'currency:USD': '$', 'currency:EUR': '€', 'currency:GBP': '£' }[ format ] || '';
+				return prefix + value + ( format === 'percent' ? '%' : '' );
+			}
+			return text( value );
+		};
+		columns = columns.slice( 0, 13 );
+		return el( 'table', null,
+			el( 'caption', null, text( spec.title ?? 'Meiku Chart' ) ),
+			el( 'thead', null, el( 'tr', null, columns.map( ( column, i ) =>
+				el( 'th', { key: i, scope: 'col' }, text( typeof column === 'string' ? column : column?.name ) )
+			) ) ),
+			el( 'tbody', null, rows.slice( 0, 1000 ).filter( Array.isArray ).map( ( row, i ) =>
+				el( 'tr', { key: i }, columns.map( ( column, c ) => el( 'td', { key: c }, cell( row[ c ], column?.format ) ) ) )
+			) )
+		);
+	}
+
+	const attributes = {
+		src: { type: 'string', default: '' }, 'data-live-version': { type: 'string', default: '' }, 'data-live-at': { type: 'string', default: '' },
+		spec: { type: 'string', default: '' }, license: { type: 'string', default: '' },
+		fallback: { type: 'string', default: '' }, dataFallback: { type: 'boolean', default: false },
+	};
+	const supports = { align: [ 'wide', 'full' ], html: false };
 	wp.blocks.registerBlockType( blockName, {
 		apiVersion: 3,
 		title: __( 'Meiku Chart', 'meiku-charts' ),
@@ -940,16 +1036,11 @@
 		keywords: [ __( 'chart', 'meiku-charts' ), __( 'graph', 'meiku-charts' ), __( 'table', 'meiku-charts' ),
 			__( 'data', 'meiku-charts' ), __( 'visualization', 'meiku-charts' ) ],
 		icon: brandIcon(),
-		attributes: {
-			src: { type: 'string', default: '' }, 'data-live-version': { type: 'string', default: '' }, 'data-live-at': { type: 'string', default: '' },
-			spec: { type: 'string', default: '' }, license: { type: 'string', default: '' },
-			fallback: { type: 'string', default: '' }, dataFallback: { type: 'boolean', default: false },
-		},
-		supports: { align: [ 'wide', 'full' ], html: false },
+		attributes,
+		supports,
 		edit: Edit,
-		save() {
-			return null;
-		},
+		save: saveTable,
+		deprecated: [ { attributes, supports, save: () => null } ],
 		transforms: { from: [ {
 			type: 'block', blocks: [ 'core/html' ],
 			isMatch( attributes, block ) {

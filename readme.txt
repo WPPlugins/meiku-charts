@@ -4,17 +4,15 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Bar, line and pie charts, graphs and live data tables. Ask ChatGPT or Claude for a chart, paste the answer; readers sort and filter it.
+Paste cells or CSV, ask AI, or move existing tables. Publish interactive charts and searchable tables in WordPress.
 
 == Description ==
 
-Meiku Charts (MeikuCharts) makes animated charts, graphs and live tables. Ask ChatGPT or Claude to chart your data, then paste the answer into a Meiku Chart block.
-
-Preview and move tables from other plugins or WordPress Table blocks.
+Paste cells or a CSV, ask AI for a chart in 30 seconds, or move tables you already have. Publish animated charts and searchable tables with Meiku Charts.
 
 Paste code from https://meikucharts.com/chart-maker, drop an HTML, TXT or JSON file, or try an example. Files stay in your browser.
 On a published post, choose Edit chart, make your changes, then Send to WordPress. Preview the update and use Undo if needed. All charts and the block editor also open the maker.
@@ -130,8 +128,7 @@ See External services for the script and license requests.
 
 = What happens without JavaScript? =
 
-Maker embed code includes a fallback table for readers without JavaScript.
-The plugin preserves that table. Pasting raw JSON adds no fallback table.
+Meiku Chart blocks show a static table if the chart script cannot load.
 
 = Can I transform any Custom HTML block? =
 
@@ -140,9 +137,7 @@ other content. The plugin leaves mixed HTML blocks intact.
 
 = Does it work with caching plugins? =
 
-Charts work on cached pages. The plugin supplies WP Rocket’s script-delay
-exclusion. For other optimizers, exclude https://meikucharts.com/v1/live-chart.js
-from delays until a click.
+Charts work on cached pages. If your optimizer delays scripts until a click, exclude https://meikucharts.com/v1/live-chart.js.
 
 = How many charts can I put on a page? =
 
@@ -157,14 +152,21 @@ Table brand colors and row comparisons need Pro; check the service’s plan deta
 
 For live embeds, open the chart in your Meiku Charts library. Changes appear in every linked post. For other charts, open the maker and choose Send to WordPress. From the article, confirm Update post. From the block editor, review the preview and choose Apply, then save the post. You can also paste a new embed with Replace.
 
-= What happens if I deactivate the plugin? =
+= Can I use spreadsheet data without embed code? =
 
-Chart blocks stop displaying, but their JSON stays in post content.
-Shortcodes can appear as text. Reactivate the plugin to display those charts again.
+Yes. In the Meiku Chart block, choose Paste from a spreadsheet. Paste cells or upload a CSV and review the preview before inserting it.
+
+= Can I move tables from my existing posts? =
+
+Use Bring your tables to find supported tables. Copy makes drafts. Replace updates the selected posts and lets you undo the changes.
+
+= What stays on my site if I deactivate the plugin? =
+
+Blocks saved with the current version show a static table. Shortcodes appear as text. Open and save older chart posts once while the plugin is active to keep a table in their content.
 
 = Which languages does the plugin use? =
 
-The interface ships in English and can use WordPress.org language packs.
+The interface ships in English, German, Spanish, and Russian. WordPress.org language packs can supply newer translations.
 Chart titles, labels, and source text stay as written.
 
 = Does it work on multisite? =
@@ -211,29 +213,27 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 
 == Screenshots ==
 
-1. Paste your data and give readers a chart that moves.
-2. Choose a shape for flows, structure, or change over time.
-3. Keep every value while you change the view.
-4. Follow money and other flows with a Sankey diagram.
-5. Sort, filter, search, and read the notes in a live table.
-6. Start with examples for 26 chart types and a live table.
-7. Paste, drop a file, or choose one of three examples.
-8. Preview your chart while you write in WordPress.
-9. Filter a published table with status chips and search.
-10. Turn one AI answer into two chart blocks.
-11. Let your chart follow the page into dark mode.
-12. Read a table as compact cards on a phone.
-13. Convert a Custom HTML embed into a Meiku Chart block.
-14. Connections brings together AI setup, Google Sheets guidance and a sample credit preview.
-15. Find charts and tables on the left, then preview the one you choose and open its post or Maker.
-16. On a phone, open a chart or table for a full preview and return to the same list.
-17. Check column types and preview the live table before inserting it.
-18. Edit a chart on your post, then send it back to WordPress.
-
-19. Review tables and preview changes before moving them.
-20. Review the tables found on your site after activation.
+1. Sort, filter, search, and read the notes in a live table.
+2. Review the tables found on your site after activation.
+3. Check column types and preview the live table before inserting it.
+4. Review tables and preview changes before moving them.
+5. Preview the replacement, then undo it from the same wizard.
+6. Paste your data and give readers a chart that moves.
+7. Preview your chart while you write in WordPress.
+8. Edit a chart on your post, then send it back to WordPress.
+9. Read a table as compact cards on a phone.
+10. Let your chart follow the page into dark mode.
+11. Find charts and tables on the left, then preview the one you choose and open its post or Maker.
+12. Follow money and other flows with a Sankey diagram.
+13. Connections brings together AI setup, Google Sheets guidance and a sample credit preview.
+14. Paste, drop a file, or choose one of three examples.
+15. Turn one AI answer into two chart blocks.
+16. Convert a Custom HTML embed into a Meiku Chart block.
 
 == Changelog ==
+
+= 1.8.1 =
+* Keep a static table with saved chart blocks, stabilize loading, ship German, Spanish, and Russian, and harden migration titles.
 
 = 1.8.0 =
 * Find your tables right after activation, and move tables from more table plugins.

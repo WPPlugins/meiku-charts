@@ -111,7 +111,7 @@ function meiku_charts_return_article( $html ) {
 			continue;
 		}
 		$context = meiku_charts_return_context( $post, $target, $item );
-		$action  = $live ? '<a href="' . esc_url( meiku_charts_live_url( $live['src'] ) ) . '" target="_blank" rel="noopener noreferrer">' : '<button type="button" class="has-text-color has-background" data-return-open>';
+		$action  = $live ? '<a href="' . esc_url( meiku_charts_live_url( $live['src'] ) ) . '" target="_blank" rel="noopener noreferrer">' : '<button type="button" class="has-text-color has-background" disabled data-return-open>';
 		$menu    = '<div class="meiku-return-menu" data-meiku-context="' . esc_attr( wp_json_encode( $context ) ) . '"><details>'
 			. '<summary><span class="meiku-return-icon meiku-return-mark" aria-hidden="true"></span>' . esc_html__( 'Edit chart', 'meiku-charts' ) . '<span class="meiku-return-chevron" aria-hidden="true">▾</span></summary>'
 			. '<div class="meiku-return-actions">'

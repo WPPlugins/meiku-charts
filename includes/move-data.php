@@ -113,6 +113,7 @@ function meiku_charts_move_source( $id ) {
 }
 
 function meiku_charts_move_convert( $title, $data, $options, $visibility, $id = '' ) {
+	$title = sanitize_text_field( html_entity_decode( (string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 	$result = array( 'title' => $title, 'rows' => is_array( $data ) ? count( $data ) : 0, 'columns' => 0, 'loss' => array(), 'gets' => array(), 'spec' => null );
 	foreach ( (array) $data as $row ) {
 		if ( ! is_array( $row ) ) {

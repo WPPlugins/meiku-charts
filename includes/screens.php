@@ -477,6 +477,7 @@ function meiku_charts_help_screen() {
 		return;
 	}
 	$answers = array(
+		array( __( 'What happens if I deactivate the plugin?', 'meiku-charts' ), __( 'Blocks saved with the current version show a static table. Shortcodes appear as text.', 'meiku-charts' ) ),
 		array( __( 'Add a chart or table', 'meiku-charts' ), __( 'Insert a Meiku Chart block in a post or page. Paste your embed code or try an example. Preview the result before publishing.', 'meiku-charts' ) ),
 		array( __( 'Live charts and tables', 'meiku-charts' ), __( 'Edit a live chart in your Meiku Charts library. Changes appear in every post that uses its live embed.', 'meiku-charts' ) ),
 		array( __( 'Edit an existing chart', 'meiku-charts' ), __( 'On your post, choose Edit chart → make your changes → Send to WordPress. Use Undo to revert.', 'meiku-charts' ), 'return' ),
