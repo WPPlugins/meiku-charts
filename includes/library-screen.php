@@ -76,7 +76,9 @@ function meiku_charts_library_row( $row, $key, $url, $selected ) {
 		'table' => 'table.svg',
 		'pie'   => 'compact-donut-chart.svg',
 		'donut' => 'compact-donut-chart.svg',
-		'gauge' => 'compact-donut-chart.svg',
+		'gauge' => 'compact-gauge-chart.svg',
+		'radar' => 'compact-radar-chart.svg',
+		'map'   => 'compact-us-map.svg',
 		'line'  => 'compact-line-chart.svg',
 		'area'  => 'compact-line-chart.svg',
 	);

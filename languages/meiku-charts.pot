@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later license.
 msgid ""
 msgstr ""
-"Project-Id-Version: Meiku Charts 1.8.1\n"
+"Project-Id-Version: Meiku Charts 1.8.2\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
@@ -1806,4 +1806,16 @@ msgstr ""
 
 #: includes/screens.php
 msgid "Blocks saved with the current version show a static table. Shortcodes appear as text."
+msgstr ""
+
+#: editor.js
+msgid "Gauge chart"
+msgstr ""
+
+#: editor.js
+msgid "Radar chart"
+msgstr ""
+
+#: editor.js
+msgid "US map"
 msgstr ""

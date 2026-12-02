@@ -248,6 +248,14 @@
 	}
 
 	function ExampleIcon( props ) {
+		const icons = {
+			gauge: 'compact-gauge-chart.svg',
+			radar: 'compact-radar-chart.svg',
+			map: 'compact-us-map.svg',
+		};
+		if ( icons[ props.type ] ) {
+			return el( 'img', { src: window.meikuChartsEditor.iconsUrl + icons[ props.type ], alt: '', width: 48, height: 48 } );
+		}
 		let shape;
 		if ( props.type === 'column' ) {
 			shape = [ 40, 27, 20, 15, 10 ].map( function( height, index ) {
@@ -869,7 +877,14 @@
 					( props.attributes.spec || mode === 'code' ) && el( wp.components.Button, { variant: 'link', onClick: closeForm }, __( 'Cancel', 'meiku-charts' ) ) ),
 				examplesState[ 0 ] && el( 'div', { className: 'meiku-charts-examples', role: 'group', 'aria-label': __( 'Choose an example', 'meiku-charts' ) },
 					window.meikuChartsExamples.map( function( example ) {
-						const labels = { column: __( 'Columns', 'meiku-charts' ), table: __( 'Live table', 'meiku-charts' ), line: __( 'Line', 'meiku-charts' ) };
+						const labels = {
+							column: __( 'Columns', 'meiku-charts' ),
+							table: __( 'Live table', 'meiku-charts' ),
+							line: __( 'Line', 'meiku-charts' ),
+							gauge: __( 'Gauge chart', 'meiku-charts' ),
+							radar: __( 'Radar chart', 'meiku-charts' ),
+							map: __( 'US map', 'meiku-charts' ),
+						};
 						return el( wp.components.Button, { key: example.id, variant: 'secondary', className: 'meiku-charts-example', onClick() {
 							tryExample( example );
 						} },

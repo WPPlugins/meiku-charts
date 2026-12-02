@@ -1393,6 +1393,15 @@
       ],
       "Blocks saved with the current version show a static table. Shortcodes appear as text.": [
         "Mit der aktuellen Version gespeicherte Blöcke zeigen eine statische Tabelle. Shortcodes erscheinen als Text."
+      ],
+      "Gauge chart": [
+        "Tachodiagramm"
+      ],
+      "Radar chart": [
+        "Netzdiagramm"
+      ],
+      "US map": [
+        "US-Karte"
       ]
     }
   }

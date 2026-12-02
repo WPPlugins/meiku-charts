@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Radar chart</title>
+<g transform="translate(-2 -2) scale(.291667)">
+<path d="M48 16L76 32V64L48 80L20 64V32ZM48 32L62 40V56L48 64L34 56V40ZM48 16V80M20 32L76 64M76 32L20 64" stroke="#B4B9CD" stroke-width="2"/>
+<path d="M48 23L67 37L71 61L48 64L25 61L37 42Z" fill="#5DA7EC" fill-opacity=".36" stroke="#5DA7EC" stroke-width="3" stroke-linejoin="round"/>
+<path d="M48 37L72 34L60 55L48 72L32 57L29 37Z" fill="#59C8A5" fill-opacity=".24" stroke="#59C8A5" stroke-width="3" stroke-linejoin="round"/>
+</g>
+</svg>

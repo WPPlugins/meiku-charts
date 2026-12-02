@@ -291,6 +291,7 @@
 		[ 'sankey', '/sankey-maker' ], [ 'xy', '/scatter-plot-maker' ], [ 'boxplot', '/box-plot-maker' ],
 		[ 'ridgeline', '/ridgeline-maker' ], [ 'bump', '/bump-chart-maker' ], [ 'treemap', '/treemap-maker' ],
 		[ 'sunburst', '/sunburst-maker' ],
+		[ 'gauge', '/gauge-chart-maker' ], [ 'radar', '/radar-chart-maker' ], [ 'map', '/us-map-maker' ],
 	] );
 	// Keep this build-free encoder in sync with @live-charts/share-state.
 	const maxMakerStateBytes = Math.floor( ( 24000 - '#s='.length ) * 3 / 4 );

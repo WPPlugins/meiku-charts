@@ -56,4 +56,29 @@ window.meikuChartsExamples = [
 			'>W5</th><td>392</td><td>305</td></tr>\n<tr><th scope="row">W6</th><td>405</td><td>330</td></tr>\n<tr><th scope="row">W7</th><td>430</td><td>341</td></tr>\n<tr><th scope="row">W8</th><td>452</td><td>350</td></tr></tbody>\n</table>',
 		license: '',
 	} },
+	...[
+		{
+			type: 'gauge',
+			title: 'Spring fundraiser',
+			data: { labels: [ 'Donations' ], series: [ { name: 'Raised', values: [ 72400 ] }, { name: 'Goal', values: [ 85000 ] } ] },
+			options: { scale: { min: 0, max: 100000 }, format: 'currency:USD' },
+		},
+		{
+			type: 'radar',
+			title: 'Compact SUVs compared',
+			data: {
+				labels: [ 'Comfort', 'Safety', 'Efficiency', 'Cargo', 'Value' ],
+				series: [ { name: 'Model A', values: [ 8, 9, 7, 6, 8 ] }, { name: 'Model B', values: [ 7, 8, 9, 8, 6 ] } ],
+			},
+			options: { scale: { min: 0, max: 10 } },
+		},
+		{
+			type: 'map',
+			title: 'Orders by US state',
+			data: {
+				labels: [ 'CA', 'CO', 'FL', 'IL', 'NY', 'TX', 'WA' ],
+				series: [ { name: 'Orders', values: [ 120, 42, 66, 54, 91, 102, 50 ] } ],
+			},
+		},
+	].map( ( spec ) => ( { id: spec.type, attributes: { spec: JSON.stringify( spec ) } } ) ),
 ];

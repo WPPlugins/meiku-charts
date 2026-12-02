@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Gauge chart</title>
+<g transform="translate(-2 -2) scale(.291667)">
+<path d="M22 64A30 30 0 0 1 27 34" stroke="#EC718F" stroke-width="7" stroke-linecap="round"/>
+<path d="M32 29A30 30 0 0 1 61 25" stroke="#F1CD79" stroke-width="7" stroke-linecap="round"/>
+<path d="M68 29A30 30 0 0 1 75 64" stroke="#59C8A5" stroke-width="7" stroke-linecap="round"/>
+<path d="M48 54L68 37" stroke="#69778E" stroke-width="4" stroke-linecap="round"/>
+<circle cx="48" cy="54" r="4.5" fill="#5DA7EC"/>
+<path d="M32 73H64" stroke="#B4B9CD" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+</svg>

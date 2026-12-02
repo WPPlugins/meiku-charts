@@ -1409,6 +1409,15 @@
       ],
       "Blocks saved with the current version show a static table. Shortcodes appear as text.": [
         "Блоки, сохранённые в текущей версии, показывают статическую таблицу. Шорткоды отображаются как текст."
+      ],
+      "Gauge chart": [
+        "Спидометр"
+      ],
+      "Radar chart": [
+        "Лепестковая диаграмма"
+      ],
+      "US map": [
+        "Карта США"
       ]
     }
   }

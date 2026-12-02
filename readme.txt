@@ -4,7 +4,7 @@ Tags: charts, graphs, tables, ai, data visualization
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,9 +23,9 @@ https://www.youtube.com/watch?v=MXjZvQl3o9Y
 
 = Pick the chart that answers your question =
 
-Choose from 26 chart types and a live table:
+Choose from 29 chart types and a live table:
 
-Bar, column, lollipop, dumbbell, range, line, area, slope, bump, streamgraph, donut (pie), stacked bar, waffle, treemap, sunburst, dot plot, ridgeline, box plot, scatter, X-Y, waterfall, bullet, big number, heatmap, status matrix, and Sankey charts.
+Bar, column, lollipop, dumbbell, range, line, area, slope, bump, streamgraph, donut (pie), stacked bar, waffle, treemap, sunburst, dot plot, ridgeline, box plot, scatter, X-Y, waterfall, bullet, big number, heatmap, status matrix, Sankey, gauge, radar, and US map.
 
 Browse examples: https://meikucharts.com/examples.
 
@@ -231,6 +231,9 @@ The plugin bundles Inter Variable for its own admin controls under the SIL Open 
 16. Convert a Custom HTML embed into a Meiku Chart block.
 
 == Changelog ==
+
+= 1.8.2 =
+* Gauge, radar and US map charts open in their own makers.
 
 = 1.8.1 =
 * Keep a static table with saved chart blocks, stabilize loading, ship German, Spanish, and Russian, and harden migration titles.
