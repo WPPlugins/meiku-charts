@@ -73,15 +73,24 @@ function meiku_charts_library_place( $place ) {
  */
 function meiku_charts_library_row( $row, $key, $url, $selected ) {
 	$icons    = array(
-		'table' => 'table.svg',
-		'pie'   => 'compact-donut-chart.svg',
-		'donut' => 'compact-donut-chart.svg',
-		'gauge' => 'compact-gauge-chart.svg',
-		'radar' => 'compact-radar-chart.svg',
-		'map'   => 'compact-us-map.svg',
-		'line'  => 'compact-line-chart.svg',
-		'area'  => 'compact-line-chart.svg',
+		'table'    => 'table.svg',
+		'pie'      => 'compact-donut-chart.svg',
+		'donut'    => 'compact-donut-chart.svg',
+		'gauge'    => 'compact-gauge-chart.svg',
+		'radar'    => 'compact-radar-chart.svg',
+		'map'      => 'compact-us-map.svg',
+		'timeline' => 'compact-timeline-chart.svg',
+		'story'    => 'compact-story-video.svg',
+		'line'     => 'compact-line-chart.svg',
+		'area'     => 'compact-line-chart.svg',
 	);
+	if ( 'map' === $row['shape'] ) {
+		$spec   = json_decode( (string) ( $row['spec'] ?? '' ) );
+		$region = $spec->options->region ?? $spec->region ?? 'us-states';
+		if ( is_string( $region ) && 'us-states' !== $region ) {
+			$icons['map'] = 'compact-world-map.svg';
+		}
+	}
 	$statuses = array_column( $row['locations'], 'status' );
 	$status   = get_post_status_object( in_array( 'publish', $statuses, true ) ? 'publish' : reset( $statuses ) );
 	?>

@@ -252,6 +252,9 @@
 			gauge: 'compact-gauge-chart.svg',
 			radar: 'compact-radar-chart.svg',
 			map: 'compact-us-map.svg',
+			'world-map': 'compact-world-map.svg',
+			timeline: 'compact-timeline-chart.svg',
+			story: 'compact-story-video.svg',
 		};
 		if ( icons[ props.type ] ) {
 			return el( 'img', { src: window.meikuChartsEditor.iconsUrl + icons[ props.type ], alt: '', width: 48, height: 48 } );
@@ -884,6 +887,9 @@
 							gauge: __( 'Gauge chart', 'meiku-charts' ),
 							radar: __( 'Radar chart', 'meiku-charts' ),
 							map: __( 'US map', 'meiku-charts' ),
+							'world-map': __( 'World map', 'meiku-charts' ),
+							timeline: __( 'Timeline', 'meiku-charts' ),
+							story: __( 'Scroll story', 'meiku-charts' ),
 						};
 						return el( wp.components.Button, { key: example.id, variant: 'secondary', className: 'meiku-charts-example', onClick() {
 							tryExample( example );
@@ -1011,6 +1017,9 @@
 			const format = spec.options?.format ?? spec.format ?? '';
 			columns = [ spec.options?.xTitle ?? spec.xTitle ?? 'Label', ...series.map( ( item ) => ( { name: item?.name, format } ) ) ];
 			rows = data.labels.slice( 0, 1000 ).map( ( label, i ) => [ label, ...series.map( ( item ) => item?.values?.[ i ] ) ] );
+		} else if ( Array.isArray( data.events ) ) {
+			columns = [ 'Date', 'Event', 'End', 'Group', 'Note' ];
+			rows = data.events.map( ( event ) => [ event?.date, event?.label, event?.end, event?.group, event?.note ] );
 		} else {
 			return null;
 		}

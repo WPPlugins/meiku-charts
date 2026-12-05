@@ -292,7 +292,18 @@
 		[ 'ridgeline', '/ridgeline-maker' ], [ 'bump', '/bump-chart-maker' ], [ 'treemap', '/treemap-maker' ],
 		[ 'sunburst', '/sunburst-maker' ],
 		[ 'gauge', '/gauge-chart-maker' ], [ 'radar', '/radar-chart-maker' ], [ 'map', '/us-map-maker' ],
+		[ 'timeline', '/timeline-maker' ],
 	] );
+
+	// Keep in sync with @live-charts/share-state chartEditingLink: every map region but the
+	// US has a maker of its own (/world-map-maker, /europe-map-maker, /africa-map-maker…).
+	function makerPath( spec ) {
+		const region = spec.options?.region ?? spec.region;
+		if ( spec.type === 'map' && typeof region === 'string' && /^[a-z]+(?:-[a-z]+)*$/.test( region ) && region !== 'us-states' ) {
+			return '/' + region + '-map-maker';
+		}
+		return makerPaths.get( spec.type ) ?? '/chart-maker';
+	}
 	// Keep this build-free encoder in sync with @live-charts/share-state.
 	const maxMakerStateBytes = Math.floor( ( 24000 - '#s='.length ) * 3 / 4 );
 
@@ -331,7 +342,7 @@
 			spec.data.series.some( ( series ) => Array.isArray( series?.values ) && series.values.includes( null ) ) ) {
 			return { reason: 'unsupported' };
 		}
-		const path = isTable ? '/table-maker' : ( makerPaths.get( spec.type ) ?? '/chart-maker' );
+		const path = isTable ? '/table-maker' : makerPath( spec );
 		const maker = 'https://meikucharts.com' + path;
 		function messageLink() {
 			if ( ! allowMessage ) {

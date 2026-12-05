@@ -120,6 +120,11 @@ function meiku_charts_data_fallback( $spec, $preview = false ) {
 			}
 			$rows[] = $row;
 		}
+	} elseif ( is_array( $data->events ?? null ) ) {
+		$columns = array( 'Date', 'Event', 'End', 'Group', 'Note' );
+		$rows    = array_map( static function ( $event ) {
+			return array( $event->date ?? '', $event->label ?? '', $event->end ?? '', $event->group ?? '', $event->note ?? '' );
+		}, array_slice( $data->events, 0, 1000 ) );
 	} else {
 		return '';
 	}

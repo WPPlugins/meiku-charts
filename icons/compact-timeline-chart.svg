@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+<title id="title">Timeline</title>
+<g transform="translate(-2 -2) scale(.291667)">
+<path d="M12 48H84" stroke="#B4B9CD" stroke-width="4" stroke-linecap="round"/>
+<path d="M26 44V33M48 52V63M70 44V33" stroke="#69778E" stroke-width="3" stroke-linecap="round"/>
+<rect x="14" y="17" width="26" height="12" rx="4" fill="#5DA7EC"/>
+<rect x="34" y="66" width="30" height="12" rx="4" fill="#F1CD79"/>
+<rect x="58" y="17" width="26" height="12" rx="4" fill="#59C8A5"/>
+<circle cx="26" cy="48" r="6" fill="#fff" stroke="#5DA7EC" stroke-width="4"/>
+<circle cx="48" cy="48" r="6" fill="#fff" stroke="#F1CD79" stroke-width="4"/>
+<circle cx="70" cy="48" r="6" fill="#fff" stroke="#59C8A5" stroke-width="4"/>
+</g>
+</svg>

@@ -1402,6 +1402,15 @@
       ],
       "US map": [
         "US-Karte"
+      ],
+      "Scroll story": [
+        "Scroll-Story"
+      ],
+      "Timeline": [
+        "Zeitleiste"
+      ],
+      "World map": [
+        "Weltkarte"
       ]
     }
   }

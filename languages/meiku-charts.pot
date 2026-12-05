@@ -1819,3 +1819,15 @@ msgstr ""
 #: editor.js
 msgid "US map"
 msgstr ""
+
+#: editor.js
+msgid "Scroll story"
+msgstr ""
+
+#: editor.js
+msgid "Timeline"
+msgstr ""
+
+#: editor.js
+msgid "World map"
+msgstr ""
